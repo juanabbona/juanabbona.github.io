@@ -5,8 +5,8 @@ import "../styles/global.css";
 
 import "@fontsource-variable/raleway";
 
-/** Matches `--color-brand-sand-light` in `src/styles/global.css` */
-const themeColor = "#FDF8EC";
+/** Matches peach wallpaper mid-tone so mobile/chrome match WanciOS */
+const themeColor = "#F5A07A";
 
 interface Props {
   title: string;
@@ -16,7 +16,7 @@ interface Props {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, image = "/blog-placeholder-1.jpg" } = Astro.props;
+const { title, description, image = "/favicon.svg" } = Astro.props;
 ---
 
 <!-- Global Metadata -->

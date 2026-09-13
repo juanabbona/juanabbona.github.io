@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import {
+  dayPhaseForHour,
+  formatUruguayClock,
+  localHourInZone,
+  URUGUAY_TZ,
+} from "./world";
+
+describe("uruguay clock", () => {
+  it("formats Uruguay time with a UY marker", () => {
+    const d = new Date("2026-06-15T15:30:00Z");
+    const text = formatUruguayClock(d);
+    expect(text).toContain("UY");
+    expect(/\d/.test(text)).toBe(true);
+    expect(URUGUAY_TZ).toBe("America/Montevideo");
+  });
+
+  it("maps hours to day phases", () => {
+    expect(dayPhaseForHour(3)).toBe("night");
+    expect(dayPhaseForHour(6)).toBe("dawn");
+    expect(dayPhaseForHour(12)).toBe("day");
+    expect(dayPhaseForHour(19)).toBe("dusk");
+  });
+
+  it("reads local hour in a zone", () => {
+    const d = new Date("2026-06-15T15:00:00Z");
+    const hour = localHourInZone(d, "UTC");
+    expect(hour).toBe(15);
+  });
+});

@@ -7,11 +7,13 @@
     "start": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.8",
     "@astrojs/mdx": "^5.0.3",
+    "@astrojs/react": "^6.0.5",
     "@astrojs/rss": "^4.0.18",
     "@astrojs/sitemap": "^3.7.2",
     "@fontsource-variable/raleway": "^5.2.8",
@@ -20,10 +22,22 @@
     "astro": "^6.1.5",
     "dynamic-marquee": "^2.6.5",
     "lodash": "^4.18.1",
+    "lucide-react": "^1.45.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-icons": "^5.7.0",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.5.2"
   },
   "devDependencies": {
-    "@types/lodash": "^4.17.24"
+    "@types/lodash": "^4.17.24",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "impeccable": "^3.5.0",
+    "jsdom": "^29.1.1",
+    "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "vite": "^7"
   }
 }

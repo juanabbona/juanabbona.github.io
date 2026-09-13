@@ -39,6 +39,9 @@ jobs:
         # Using npm ci is generally faster than running npm i because it caches dependencies
         run: |
           npm ci
+      - name: Run unit tests
+        run: |
+          npm test
       - name: Build the app
         run: |
           npm run build
