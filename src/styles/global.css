@@ -46,3 +46,10 @@ textarea,
 body {
 	@apply text-brand-brown;
 }
+
+/* Shareable Store pages should allow selecting / copying text */
+body.store-page,
+body.store-page * {
+	user-select: text;
+	-webkit-user-select: text;
+}

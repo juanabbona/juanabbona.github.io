@@ -7,7 +7,6 @@ export const DOCK_APPS = [
 ];
 
 export const STUB_COPY: Partial<Record<string, string>> = {
-  store: "Garage sale coming soon. Catalog ships in a later wave.",
   photos: "Open an image from Files → Images.",
   documents: "Open your CV from Files → Documents.",
 };

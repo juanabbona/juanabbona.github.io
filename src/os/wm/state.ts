@@ -126,7 +126,9 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
       const defaults =
         action.payload.appId === "files"
           ? { width: 640, height: 420 }
-          : { width: 480, height: 320 };
+          : action.payload.appId === "store"
+            ? { width: 620, height: 520 }
+            : { width: 480, height: 320 };
       const win: WindowState = {
         id: action.id,
         appId: action.payload.appId,

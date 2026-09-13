@@ -13,4 +13,11 @@ describe("runSearch", () => {
     const hits = runSearch("dog");
     expect(hits.some((h) => h.kind === "file")).toBe(true);
   });
+
+  it("finds store items by title", () => {
+    const hits = runSearch("keyboard");
+    expect(hits.some((h) => h.kind === "store" && h.slug === "mechanical-keyboard")).toBe(
+      true,
+    );
+  });
 });

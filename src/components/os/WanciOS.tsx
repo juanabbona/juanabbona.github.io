@@ -23,6 +23,7 @@ import {
   SearchOverlay,
   TerminalApp,
 } from "./apps/PhaseAApps";
+import { StoreApp } from "./apps/StoreApp";
 import { DesktopSurface } from "./Desktop";
 import { Dock } from "./Dock";
 import { MenuBar } from "./MenuBar";
@@ -36,6 +37,7 @@ function AppBody({
   onOpenFile,
   onLaunch,
   onTitleChange,
+  storeSlug,
 }: {
   win: WindowState;
   focused: boolean;
@@ -43,6 +45,7 @@ function AppBody({
   onOpenFile: (id: string) => void;
   onLaunch: (appId: AppId, title: string) => void;
   onTitleChange: (title: string) => void;
+  storeSlug?: string | null;
 }) {
   if (win.appId === "files") {
     return (
@@ -70,6 +73,9 @@ function AppBody({
   }
   if (win.appId === "browser") {
     return <BrowserApp />;
+  }
+  if (win.appId === "store") {
+    return <StoreApp initialSlug={storeSlug} />;
   }
   if (win.appId === "about") {
     return (
@@ -109,6 +115,7 @@ export default function WanciOS() {
   const [focusEpoch, setFocusEpoch] = useState(0);
   const [snapHint, setSnapHint] = useState<SnapZone | null>(null);
   const [dockPeek, setDockPeek] = useState(false);
+  const [storeSlug, setStoreSlug] = useState<string | null>(null);
   const desktopRef = useRef<HTMLDivElement>(null);
 
 
@@ -178,8 +185,23 @@ export default function WanciOS() {
       setSearchOpen((open) => !open);
       return;
     }
+    if (appId === "store") {
+      setStoreSlug(null);
+    }
     dispatch({ type: "DOCK_LAUNCH", appId, title });
   }, []);
+
+  const openStore = useCallback((slug?: string | null) => {
+    setStoreSlug(slug ?? null);
+    dispatch({ type: "DOCK_LAUNCH", appId: "store", title: "Store" });
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("store")) return;
+    const slug = params.get("store");
+    openStore(slug && slug.length > 0 ? slug : null);
+  }, [openStore]);
 
   const handleOpenFile = useCallback((fileId: string) => {
     const result = resolveOpen(homeFs, fileId);
@@ -221,7 +243,7 @@ export default function WanciOS() {
           launch("browser", "Browser");
           break;
         case "open-store":
-          launch("store", "Store");
+          openStore();
           break;
         case "open-search":
           setSearchOpen(true);
@@ -240,7 +262,7 @@ export default function WanciOS() {
           break;
       }
     },
-    [launch, wm.focusedId],
+    [launch, openStore, wm.focusedId],
   );
 
   const snapPreview = snapHint ? snapBounds(snapHint, workArea) : null;
@@ -274,7 +296,11 @@ export default function WanciOS() {
               key={win.id}
               win={win}
               focused={win.id === wm.focusedId}
-              flush={win.appId === "files" || win.appId === "terminal"}
+              flush={
+                win.appId === "files" ||
+                win.appId === "terminal" ||
+                win.appId === "store"
+              }
               workArea={workArea}
               onFocus={() => {
                 dispatch({ type: "FOCUS", id: win.id });
@@ -307,6 +333,7 @@ export default function WanciOS() {
                 focusEpoch={focusEpoch}
                 onOpenFile={handleOpenFile}
                 onLaunch={launch}
+                storeSlug={win.appId === "store" ? storeSlug : null}
                 onTitleChange={(title) =>
                   dispatch({ type: "SET_TITLE", id: win.id, title })
                 }
@@ -330,6 +357,7 @@ export default function WanciOS() {
           <SearchOverlay
             onLaunchApp={launch}
             onOpenFile={handleOpenFile}
+            onOpenStore={(slug) => openStore(slug)}
             onClose={() => setSearchOpen(false)}
           />
         )}

@@ -6,5 +6,6 @@ describe("bookmarks", () => {
     const titles = listBookmarkTitles();
     expect(titles).toContain("LinkedIn");
     expect(titles).toContain("GitHub");
+    expect(titles).toContain("Store");
   });
 });

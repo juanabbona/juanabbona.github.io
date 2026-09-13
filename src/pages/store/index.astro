@@ -1,0 +1,120 @@
+---
+import BaseHead from "../../components/BaseHead.astro";
+import { SITE_TITLE } from "../../consts";
+import {
+  statusLabel,
+  STORE_CATALOG_IS_DEMO,
+  STORE_ITEMS,
+} from "../../os/store/items";
+
+const title = `Store · ${SITE_TITLE}`;
+const description =
+  "WanciOS garage sale — browse available and sold items, then inquire by email.";
+const available = STORE_ITEMS.filter((i) => i.status === "available");
+const sold = STORE_ITEMS.filter((i) => i.status === "sold");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={description} />
+  </head>
+  <body class="store-page m-0 min-h-dvh bg-brand-sand-light text-brand-brown">
+    <main class="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+      <header class="mb-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-brown/60">
+          WanciOS
+        </p>
+        <h1 class="mt-1 text-3xl font-semibold tracking-tight">Store</h1>
+        <p class="mt-2 text-base text-brand-brown/80">
+          Garage sale catalog. Pickup in Montevideo — inquire to buy (no checkout).
+        </p>
+        {
+          STORE_CATALOG_IS_DEMO && (
+            <p class="mt-3 rounded-xl bg-brand-orange/20 px-3 py-2 text-sm text-brand-brown">
+              <span class="font-semibold">Demo catalog.</span> Photos are
+              placeholders until real item shots land.
+            </p>
+          )
+        }
+        <p class="mt-3 text-sm">
+          <a
+            class="font-medium underline decoration-brand-orange underline-offset-2 hover:text-os-title-blue"
+            href="/?store"
+          >
+            Open in WanciOS
+          </a>
+          <span class="text-brand-brown/50"> · desktop recommended</span>
+        </p>
+      </header>
+
+      <h2 class="mb-3 text-lg font-semibold tracking-tight">For sale</h2>
+      <ul class="space-y-3">
+        {
+          available.map((item) => (
+            <li>
+              <a
+                href={`/store/${item.slug}`}
+                class="os-bevel flex gap-3 bg-os-window p-3 transition hover:bg-brand-sand"
+              >
+                <img
+                  src={item.images[0]}
+                  alt={item.title}
+                  class="h-16 w-16 shrink-0 rounded-lg bg-os-platinum object-cover"
+                />
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="text-base font-semibold">{item.title}</span>
+                    <span class="rounded-full bg-brand-orange/35 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-brown">
+                      {statusLabel(item.status)}
+                    </span>
+                  </span>
+                  <span class="mt-1 block text-sm tabular-nums text-brand-brown/75">
+                    {item.price}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      {
+        sold.length > 0 && (
+          <>
+            <h2 class="mb-3 mt-8 text-lg font-semibold tracking-tight">
+              Recently sold
+            </h2>
+            <ul class="space-y-3">
+              {sold.map((item) => (
+                <li>
+                  <a
+                    href={`/store/${item.slug}`}
+                    class="os-bevel flex gap-3 bg-os-window/80 p-3 opacity-90 transition hover:bg-brand-sand"
+                  >
+                    <img
+                      src={item.images[0]}
+                      alt={item.title}
+                      class="h-16 w-16 shrink-0 rounded-lg bg-os-platinum object-cover"
+                    />
+                    <span class="min-w-0 flex-1">
+                      <span class="flex flex-wrap items-center gap-2">
+                        <span class="text-base font-semibold">{item.title}</span>
+                        <span class="rounded-full bg-brand-brown/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-brown">
+                          {statusLabel(item.status)}
+                        </span>
+                      </span>
+                      <span class="mt-1 block text-sm tabular-nums text-brand-brown/55 line-through">
+                        {item.price}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </main>
+  </body>
+</html>

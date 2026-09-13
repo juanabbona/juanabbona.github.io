@@ -187,12 +187,14 @@ export function BrowserApp() {
 type SearchProps = {
   onLaunchApp: (appId: AppId, title: string) => void;
   onOpenFile: (id: string) => void;
+  onOpenStore: (slug: string) => void;
   onClose: () => void;
 };
 
 export function SearchOverlay({
   onLaunchApp,
   onOpenFile,
+  onOpenStore,
   onClose,
 }: SearchProps) {
   const [query, setQuery] = useState("");
@@ -208,6 +210,8 @@ export function SearchOverlay({
     if (hit.kind === "app") {
       if (hit.appId === "search") return;
       onLaunchApp(hit.appId, hit.title);
+    } else if (hit.kind === "store") {
+      onOpenStore(hit.slug);
     } else {
       onOpenFile(hit.id);
     }
@@ -232,6 +236,18 @@ export function SearchOverlay({
     }
   };
 
+  const hitKey = (hit: SearchHit) => {
+    if (hit.kind === "app") return `app-${hit.appId}`;
+    if (hit.kind === "store") return `store-${hit.slug}`;
+    return `file-${hit.id}`;
+  };
+
+  const hitLabel = (hit: SearchHit) => {
+    if (hit.kind === "app") return `App · ${hit.title}`;
+    if (hit.kind === "store") return `Store · ${hit.title}`;
+    return `File · ${hit.name}`;
+  };
+
   return (
     <div
       className="absolute inset-0 z-[10040] flex items-start justify-center bg-black/25 pt-[18vh]"
@@ -247,7 +263,7 @@ export function SearchOverlay({
       >
         <input
           className="os-bevel-inset w-full bg-os-platinum-light px-3 py-2.5 text-base text-brand-brown outline-none focus:ring-2 focus:ring-brand-orange"
-          placeholder="Search apps and files…"
+          placeholder="Search apps, files, and store…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
@@ -263,7 +279,7 @@ export function SearchOverlay({
               <li className="px-3 py-2 text-sm text-brand-brown/80">No results</li>
             )}
             {hits.map((hit, i) => (
-              <li key={`${hit.kind}-${hit.kind === "app" ? hit.appId : hit.id}`}>
+              <li key={hitKey(hit)}>
                 <button
                   type="button"
                   role="option"
@@ -271,7 +287,7 @@ export function SearchOverlay({
                   className={`flex w-full px-3 py-2 text-left text-sm ${i === index ? "bg-brand-orange-light" : "hover:bg-os-platinum"}`}
                   onClick={() => activate(hit)}
                 >
-                  {hit.kind === "app" ? `App · ${hit.title}` : `File · ${hit.name}`}
+                  {hitLabel(hit)}
                 </button>
               </li>
             ))}
