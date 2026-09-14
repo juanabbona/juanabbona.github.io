@@ -24,6 +24,7 @@ import {
   type Point,
 } from "../../../os/desktop/grid";
 import { findNode, homeFs, type FsNode } from "../../../os/fs/home";
+import { useLocale, type TranslateFn } from "../../../os/i18n";
 import { handleContextMenu, useContextMenu } from "../ContextMenu";
 import { IconGridSurface, type IconGridEntry } from "../IconGridSurface";
 
@@ -34,20 +35,26 @@ type FolderNode = Extract<FsNode, { kind: "folder" }>;
 type Props = {
   focused?: boolean;
   onOpenFile: (id: string) => void;
-  onTitleChange?: (title: string) => void;
 };
 
-const SIDEBAR: { id: string; label: string }[] = [
-  { id: "desktop", label: "Desktop" },
-  { id: "documents", label: "Documents" },
-  { id: "downloads", label: "Downloads" },
-  { id: "images", label: "Images" },
-  { id: "music", label: "Music" },
-  { id: "movies", label: "Movies" },
-];
+const SIDEBAR_IDS = [
+  "desktop",
+  "documents",
+  "downloads",
+  "images",
+  "music",
+  "movies",
+] as const;
 
-function folderLabel(node: FsNode): string {
-  return node.id === "home" ? "Home" : node.name;
+function folderLabel(node: FsNode, t: TranslateFn): string {
+  if (node.id === "home") return t("files.home");
+  const sidebarKey = `files.sidebar.${node.id}`;
+  const translated = t(sidebarKey);
+  return translated === sidebarKey ? node.name : translated;
+}
+
+function entryLabel(node: FsNode, t: TranslateFn): string {
+  return node.kind === "folder" ? folderLabel(node, t) : node.name;
 }
 
 function folderIconFor(id: string): LucideIcon {
@@ -133,6 +140,7 @@ function HomeFolderTree({
   currentId: string;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useLocale();
   const childFolders = folder.children.filter(
     (c): c is FolderNode => c.kind === "folder",
   );
@@ -151,7 +159,7 @@ function HomeFolderTree({
         onClick={() => onSelect(folder.id)}
       >
         <FolderGlyph id={folder.id} />
-        <span className="truncate">{folderLabel(folder)}</span>
+        <span className="truncate">{folderLabel(folder, t)}</span>
       </button>
       {childFolders.map((child) => (
         <HomeFolderTree
@@ -166,12 +174,12 @@ function HomeFolderTree({
   );
 }
 
-function kindLabel(node: FsNode): string {
-  if (node.kind === "folder") return "Folder";
-  if (node.mime === "image") return "Image";
-  if (node.mime === "document") return "Document";
-  if (node.mime === "text") return "Text";
-  return "File";
+function kindLabel(node: FsNode, t: TranslateFn): string {
+  if (node.kind === "folder") return t("files.kind.folder");
+  if (node.mime === "image") return t("files.kind.image");
+  if (node.mime === "document") return t("files.kind.document");
+  if (node.mime === "text") return t("files.kind.text");
+  return t("files.kind.file");
 }
 
 function FileGlyph({ node, large }: { node: FsNode; large?: boolean }) {
@@ -212,13 +220,14 @@ function FileGlyph({ node, large }: { node: FsNode; large?: boolean }) {
   );
 }
 
-export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
+export function FilesApp({ focused = true, onOpenFile }: Props) {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   const [history, setHistory] = useState<string[]>(["home"]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [viewMode, setViewMode] = useState<FilesViewMode>("icons");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [iconItems, setIconItems] = useState<IconGridEntry[]>([]);
+  const [iconPositions, setIconPositions] = useState<Record<string, Point>>({});
   const [pathMenuOpen, setPathMenuOpen] = useState(false);
   const [sortKey, setSortKey] = useState<"name" | "kind">("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -234,38 +243,48 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
     const dir = sortDir === "asc" ? 1 : -1;
     items.sort((a, b) => {
       const aVal =
-        sortKey === "name" ? a.name.toLowerCase() : kindLabel(a).toLowerCase();
+        sortKey === "name"
+          ? entryLabel(a, t).toLowerCase()
+          : kindLabel(a, t).toLowerCase();
       const bVal =
-        sortKey === "name" ? b.name.toLowerCase() : kindLabel(b).toLowerCase();
+        sortKey === "name"
+          ? entryLabel(b, t).toLowerCase()
+          : kindLabel(b, t).toLowerCase();
       if (aVal < bVal) return -1 * dir;
       if (aVal > bVal) return 1 * dir;
       return a.name.localeCompare(b.name) * dir;
     });
     return items;
-  }, [node, sortKey, sortDir]);
+  }, [node, sortKey, sortDir, t]);
 
-  useEffect(() => {
-    if (!node) return;
-    onTitleChange?.(folderLabel(node));
-  }, [node, onTitleChange]);
-
-  useEffect(() => {
+  const defaultPositions = useMemo(() => {
     const el = iconPaneRef.current;
     const width = el?.clientWidth ?? 480;
     const cols = Math.max(
       1,
       Math.floor((width - FILES_GRID.originX) / FILES_GRID.cellW),
     );
-    const positions = layoutInRows(sortedChildren.length, cols, FILES_GRID);
-    setIconItems(
+    return layoutInRows(sortedChildren.length, cols, FILES_GRID);
+  }, [sortedChildren.length, currentId]);
+
+  // Labels always follow the active locale; only positions live in state.
+  const iconItems = useMemo<IconGridEntry[]>(
+    () =>
       sortedChildren.map((child, i) => ({
         id: child.id,
-        label: child.name,
-        pos: positions[i] ?? ({ x: 0, y: 0 } satisfies Point),
+        label: entryLabel(child, t),
+        pos:
+          iconPositions[child.id] ??
+          defaultPositions[i] ??
+          ({ x: 0, y: 0 } satisfies Point),
       })),
-    );
+    [sortedChildren, t, iconPositions, defaultPositions],
+  );
+
+  useEffect(() => {
+    setIconPositions({});
     setSelectedIds(new Set());
-  }, [currentId, sortedChildren]);
+  }, [currentId, sortedChildren.length]);
 
   useEffect(() => {
     if (!pathMenuOpen) return;
@@ -301,7 +320,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
   }, [sortedChildren]);
 
   if (!node || node.kind !== "folder") {
-    return <p className="p-3 text-sm">Folder not found.</p>;
+    return <p className="p-3 text-sm">{t("files.notFound")}</p>;
   }
 
   const navigateTo = (folderId: string) => {
@@ -336,14 +355,14 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
     {
       kind: "item",
       id: "as-icons",
-      label: "as Icons",
+      label: t("menu.asIcons"),
       disabled: viewMode === "icons",
       onSelect: () => setViewMode("icons"),
     },
     {
       kind: "item",
       id: "as-list",
-      label: "as List",
+      label: t("menu.asList"),
       disabled: viewMode === "list",
       onSelect: () => setViewMode("list"),
     },
@@ -351,7 +370,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
     {
       kind: "item",
       id: "go-home",
-      label: "Go to Home",
+      label: t("files.goHome"),
       onSelect: () => navigateTo("home"),
     },
   ];
@@ -361,7 +380,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
       {
         kind: "item",
         id: "open",
-        label: child.kind === "folder" ? "Open" : "Open",
+        label: t("desktop.open"),
         onSelect: () => activate(child),
       },
     ];
@@ -369,7 +388,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
       entries.push({
         kind: "item",
         id: "copy-name",
-        label: "Copy Name",
+        label: t("files.copyName"),
         onSelect: () => {
           void navigator.clipboard?.writeText(child.name);
         },
@@ -378,7 +397,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
         entries.push({
           kind: "item",
           id: "copy-path",
-          label: "Copy Path",
+          label: t("files.copyPath"),
           onSelect: () => {
             void navigator.clipboard?.writeText(child.src!);
           },
@@ -388,7 +407,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
       entries.push({
         kind: "item",
         id: "copy-name",
-        label: "Copy Name",
+        label: t("files.copyName"),
         onSelect: () => {
           void navigator.clipboard?.writeText(child.name);
         },
@@ -399,13 +418,13 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
       {
         kind: "item",
         id: "as-icons",
-        label: "as Icons",
+        label: t("menu.asIcons"),
         onSelect: () => setViewMode("icons"),
       },
       {
         kind: "item",
         id: "as-list",
-        label: "as List",
+        label: t("menu.asList"),
         onSelect: () => setViewMode("list"),
       },
     );
@@ -441,7 +460,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
             <button
               type="button"
               className="os-bevel flex h-7 w-8 items-center justify-center bg-os-platinum-light text-brand-brown disabled:opacity-40"
-              aria-label="Back"
+              aria-label={t("files.back")}
               disabled={!canBack}
               onClick={goBack}
             >
@@ -450,7 +469,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
             <button
               type="button"
               className="os-bevel flex h-7 w-8 items-center justify-center bg-os-platinum-light text-brand-brown disabled:opacity-40"
-              aria-label="Forward"
+              aria-label={t("files.forward")}
               disabled={!canForward}
               onClick={goForward}
             >
@@ -460,10 +479,10 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
           <button
             type="button"
             className="os-bevel ml-auto flex h-7 w-8 items-center justify-center bg-os-platinum-light text-brand-brown disabled:opacity-40"
-            aria-label="Home"
+            aria-label={t("files.home")}
             disabled={currentId === "home"}
             onClick={() => navigateTo("home")}
-            title="Home"
+            title={t("files.home")}
           >
             <Home className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
           </button>
@@ -476,10 +495,12 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
               className="os-bevel-inset flex w-full min-w-0 items-center gap-2 bg-brand-sand px-3 py-1 text-left text-xs font-medium"
               aria-haspopup="tree"
               aria-expanded={pathMenuOpen}
-              aria-label="Home folders"
+              aria-label={t("files.homeFolders")}
               onClick={() => setPathMenuOpen((o) => !o)}
             >
-              <span className="min-w-0 flex-1 truncate">Home</span>
+              <span className="min-w-0 flex-1 truncate">
+                {folderLabel(node, t)}
+              </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 shrink-0 opacity-70 transition-transform ${pathMenuOpen ? "rotate-180" : ""}`}
                 strokeWidth={2.25}
@@ -506,24 +527,29 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="View mode">
+          <div
+            className={`os-view-toggle ${viewMode === "list" ? "is-list" : "is-icons"}`}
+            role="group"
+            aria-label={t("files.viewMode")}
+          >
+            <span className="os-view-toggle-thumb" aria-hidden />
             <button
               type="button"
-              className={`os-bevel flex h-7 w-8 items-center justify-center ${viewMode === "icons" ? "bg-brand-orange-light" : "bg-os-platinum-light"}`}
-              aria-label="as Icons"
+              className={`os-view-toggle-btn ${viewMode === "icons" ? "is-active" : ""}`}
+              aria-label={t("menu.asIcons")}
               aria-pressed={viewMode === "icons"}
               onClick={() => setViewMode("icons")}
-              title="as Icons"
+              title={t("menu.asIcons")}
             >
               <LayoutGrid className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
             </button>
             <button
               type="button"
-              className={`os-bevel flex h-7 w-8 items-center justify-center ${viewMode === "list" ? "bg-brand-orange-light" : "bg-os-platinum-light"}`}
-              aria-label="as List"
+              className={`os-view-toggle-btn ${viewMode === "list" ? "is-active" : ""}`}
+              aria-label={t("menu.asList")}
               aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
-              title="as List"
+              title={t("menu.asList")}
             >
               <List className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
             </button>
@@ -535,30 +561,31 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
         {/* Sidebar */}
         <aside className="flex w-[9.5rem] shrink-0 flex-col overflow-auto border-r border-os-platinum-dark/25 bg-os-window p-4">
           <p className="pb-2 text-[10px] font-bold tracking-wide text-brand-brown/70 uppercase">
-            Favorites
+            {t("files.favorites")}
           </p>
           <ul className="space-y-0.5">
-            {SIDEBAR.map((item) => {
-              const active = currentId === item.id;
+            {SIDEBAR_IDS.map((id) => {
+              const label = t(`files.sidebar.${id}`);
+              const active = currentId === id;
               return (
-                <li key={item.id}>
+                <li key={id}>
                   <button
                     type="button"
                     className={`flex w-full items-center gap-1.5 rounded-xl px-1.5 py-1 text-left text-xs ${active ? "bg-os-title-blue-light text-brand-brown" : "hover:bg-brand-orange-light/60"}`}
-                    onClick={() => navigateTo(item.id)}
+                    onClick={() => navigateTo(id)}
                     onContextMenu={(e) =>
                       handleContextMenu(e, openContextMenu, [
                         {
                           kind: "item",
                           id: "open",
-                          label: `Open “${item.label}”`,
-                          onSelect: () => navigateTo(item.id),
+                          label: t("files.openQuoted", { name: label }),
+                          onSelect: () => navigateTo(id),
                         },
                       ])
                     }
                   >
-                    <FolderGlyph id={item.id} />
-                    <span className="truncate">{item.label}</span>
+                    <FolderGlyph id={id} />
+                    <span className="truncate">{label}</span>
                   </button>
                 </li>
               );
@@ -579,7 +606,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
           role="presentation"
         >
           {node.children.length === 0 ? (
-            <p className="p-4 text-xs text-brand-brown/70">This folder is empty.</p>
+            <p className="p-4 text-xs text-brand-brown/70">{t("files.empty")}</p>
           ) : viewMode === "icons" ? (
             <div
               className="relative min-h-full w-full"
@@ -594,7 +621,11 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
             >
               <IconGridSurface
                 items={iconItems}
-                onItemsChange={setIconItems}
+                onItemsChange={(next) => {
+                  const map: Record<string, Point> = {};
+                  for (const item of next) map[item.id] = item.pos;
+                  setIconPositions(map);
+                }}
                 selected={selectedIds}
                 onSelectedChange={setSelectedIds}
                 grid={FILES_GRID}
@@ -640,7 +671,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
                         toggleSort("name");
                       }}
                     >
-                      Name
+                      {t("files.colName")}
                       {sortKey === "name" &&
                         (sortDir === "asc" ? (
                           <ChevronUp className="h-3 w-3 opacity-70" strokeWidth={2.5} aria-hidden />
@@ -667,7 +698,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
                         toggleSort("kind");
                       }}
                     >
-                      Kind
+                      {t("files.colKind")}
                       {sortKey === "kind" &&
                         (sortDir === "asc" ? (
                           <ChevronUp className="h-3 w-3 opacity-70" strokeWidth={2.5} aria-hidden />
@@ -710,11 +741,11 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
                           }}
                         >
                           <FileGlyph node={child} />
-                          <span className="truncate">{child.name}</span>
+                          <span className="truncate">{entryLabel(child, t)}</span>
                         </button>
                       </td>
                       <td className="px-2 py-0.5 text-brand-brown/80">
-                        {kindLabel(child)}
+                        {kindLabel(child, t)}
                       </td>
                     </tr>
                   );
@@ -728,8 +759,12 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
       {/* Status bar */}
       <div className="flex shrink-0 items-center border-t border-os-platinum-dark/25 bg-os-window px-4 py-1 text-[11px] text-brand-brown/90">
         <span>
-          {count} item{count === 1 ? "" : "s"}
-          {selected ? ` · selected “${selected.name}”` : ""}
+          {t(count === 1 ? "files.statusItem" : "files.statusItems", {
+            count,
+          })}
+          {selected
+            ? t("files.statusSelected", { name: entryLabel(selected, t) })
+            : ""}
         </span>
       </div>
     </div>
@@ -737,6 +772,7 @@ export function FilesApp({ focused = true, onOpenFile, onTitleChange }: Props) {
 }
 
 export function PhotosApp({ src, name }: { src: string; name: string }) {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   return (
     <div
@@ -746,7 +782,7 @@ export function PhotosApp({ src, name }: { src: string; name: string }) {
           {
             kind: "item",
             id: "copy-name",
-            label: "Copy Name",
+            label: t("files.copyName"),
             onSelect: () => {
               void navigator.clipboard?.writeText(name);
             },
@@ -754,7 +790,7 @@ export function PhotosApp({ src, name }: { src: string; name: string }) {
           {
             kind: "item",
             id: "open-tab",
-            label: "Open in New Tab",
+            label: t("files.openInNewTab"),
             onSelect: () => window.open(src, "_blank", "noopener,noreferrer"),
           },
         ])
@@ -767,6 +803,7 @@ export function PhotosApp({ src, name }: { src: string; name: string }) {
 }
 
 export function DocumentViewerApp({ src, name }: { src: string; name: string }) {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   return (
     <div
@@ -777,7 +814,7 @@ export function DocumentViewerApp({ src, name }: { src: string; name: string }) 
           {
             kind: "item",
             id: "copy-name",
-            label: "Copy Name",
+            label: t("files.copyName"),
             onSelect: () => {
               void navigator.clipboard?.writeText(name);
             },
@@ -785,7 +822,7 @@ export function DocumentViewerApp({ src, name }: { src: string; name: string }) 
           {
             kind: "item",
             id: "open-tab",
-            label: "Open in New Tab",
+            label: t("files.openInNewTab"),
             onSelect: () => window.open(src, "_blank", "noopener,noreferrer"),
           },
         ]);

@@ -5,6 +5,7 @@ import type { IconType } from "react-icons";
 import { GITHUB_URL, LINKEDIN_URL } from "../../consts";
 import { DESKTOP_GRID, gridSlot } from "../../os/desktop/grid";
 import type { ContextMenuEntry } from "../../os/context/types";
+import { appTitle, useLocale } from "../../os/i18n";
 import type { AppId } from "../../os/wm/state";
 import { handleContextMenu, useContextMenu } from "./ContextMenu";
 import { IconGridSurface, type IconGridEntry } from "./IconGridSurface";
@@ -36,10 +37,11 @@ const DEFAULT_ICONS: DesktopIcon[] = [
 
 type Props = {
   onDesktopFocus: () => void;
-  onLaunch: (appId: AppId, title: string) => void;
+  onLaunch: (appId: AppId, title?: string) => void;
 };
 
 export function DesktopSurface({ onDesktopFocus, onLaunch }: Props) {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   const [icons, setIcons] = useState<DesktopIcon[]>(DEFAULT_ICONS);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -58,33 +60,33 @@ export function DesktopSurface({ onDesktopFocus, onLaunch }: Props) {
     {
       kind: "item",
       id: "new-finder",
-      label: "New File Explorer Window",
-      onSelect: () => onLaunch("files", "Files"),
+      label: t("menu.newFilesWindow"),
+      onSelect: () => onLaunch("files", appTitle(t, "files")),
     },
     {
       kind: "item",
       id: "open-terminal",
-      label: "Open Terminal",
-      onSelect: () => onLaunch("terminal", "Terminal"),
+      label: t("desktop.openTerminal"),
+      onSelect: () => onLaunch("terminal", appTitle(t, "terminal")),
     },
     {
       kind: "item",
       id: "open-browser",
-      label: "Open Browser",
-      onSelect: () => onLaunch("browser", "Browser"),
+      label: t("desktop.openBrowser"),
+      onSelect: () => onLaunch("browser", appTitle(t, "browser")),
     },
     { kind: "separator", id: "sep-1" },
     {
       kind: "item",
       id: "search",
-      label: "Search…",
-      onSelect: () => onLaunch("search", "Search"),
+      label: t("menu.search"),
+      onSelect: () => onLaunch("search", appTitle(t, "search")),
     },
     { kind: "separator", id: "sep-2" },
     {
       kind: "item",
       id: "cleanup",
-      label: "Clean Up By Name",
+      label: t("desktop.cleanUp"),
       onSelect: cleanUpByName,
     },
   ];
@@ -93,13 +95,13 @@ export function DesktopSurface({ onDesktopFocus, onLaunch }: Props) {
     {
       kind: "item",
       id: "open",
-      label: "Open",
+      label: t("desktop.open"),
       onSelect: () => window.open(icon.href, "_blank", "noopener,noreferrer"),
     },
     {
       kind: "item",
       id: "copy",
-      label: "Copy Link",
+      label: t("desktop.copyLink"),
       onSelect: () => {
         void navigator.clipboard?.writeText(icon.href);
       },
@@ -108,7 +110,7 @@ export function DesktopSurface({ onDesktopFocus, onLaunch }: Props) {
     {
       kind: "item",
       id: "cleanup",
-      label: "Clean Up By Name",
+      label: t("desktop.cleanUp"),
       onSelect: cleanUpByName,
     },
   ];

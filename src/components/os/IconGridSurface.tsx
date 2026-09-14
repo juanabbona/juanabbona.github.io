@@ -56,14 +56,15 @@ export function IconGridSurface<T extends IconGridEntry>({
     | {
         kind: "icons";
         pointerId: number;
+        primaryId: string;
         start: Point;
         origins: Record<string, Point>;
         ids: string[];
         moved: boolean;
+        additive: boolean;
       }
     | null
   >(null);
-  const lastDragMoved = useRef(false);
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
@@ -87,10 +88,10 @@ export function IconGridSurface<T extends IconGridEntry>({
   const onIconPointerDown = (e: ReactPointerEvent, id: string) => {
     if (e.button !== 0) return;
     e.stopPropagation();
-    lastDragMoved.current = false;
     const start = clientToLocal(e.clientX, e.clientY);
+    const additive = e.metaKey || e.ctrlKey || e.shiftKey;
     const nextSelected = new Set(selected);
-    if (e.metaKey || e.ctrlKey || e.shiftKey) {
+    if (additive) {
       if (nextSelected.has(id)) nextSelected.delete(id);
       else nextSelected.add(id);
     } else if (!nextSelected.has(id)) {
@@ -106,12 +107,15 @@ export function IconGridSurface<T extends IconGridEntry>({
     dragRef.current = {
       kind: "icons",
       pointerId: e.pointerId,
+      primaryId: id,
       start,
       origins,
       ids,
       moved: false,
+      additive,
     };
-    surfaceRef.current?.setPointerCapture(e.pointerId);
+    // Capture on the icon button so click/activate stay on this target.
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {
@@ -132,10 +136,10 @@ export function IconGridSurface<T extends IconGridEntry>({
     }
     const dx = cur.x - drag.start.x;
     const dy = cur.y - drag.start.y;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
       drag.moved = true;
-      lastDragMoved.current = true;
     }
+    if (!drag.moved) return;
     onItemsChange(
       itemsRef.current.map((item) => {
         const origin = drag.origins[item.id];
@@ -160,14 +164,17 @@ export function IconGridSurface<T extends IconGridEntry>({
     } catch {
       /* ignore */
     }
-    if (!drag || drag.kind !== "icons") return;
-    const latest = itemsRef.current;
-    onItemsChange(placeWithoutOverlap(latest, drag.ids, grid));
-  };
-
-  const activate = (item: T) => {
-    if (lastDragMoved.current) return;
-    onActivate(item);
+    if (!drag) return;
+    if (drag.kind === "marquee") return;
+    if (drag.moved) {
+      onItemsChange(placeWithoutOverlap(itemsRef.current, drag.ids, grid));
+      return;
+    }
+    // Clean click (no drag). Surface pointer-capture used to swallow
+    // button dblclick — open on click instead.
+    if (drag.additive) return;
+    const item = itemsRef.current.find((entry) => entry.id === drag.primaryId);
+    if (item) onActivate(item);
   };
 
   return (
@@ -199,18 +206,17 @@ export function IconGridSurface<T extends IconGridEntry>({
               width: grid.iconW,
             }}
             onPointerDown={(e) => onIconPointerDown(e, item.id)}
+            onPointerMove={onPointerMove}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
             onContextMenu={(e) => {
               onSelectedChange(new Set([item.id]));
               onItemContextMenu?.(e, item);
             }}
-            onDoubleClick={(e) => {
-              e.preventDefault();
-              activate(item);
-            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                activate(item);
+                onActivate(item);
               }
             }}
             aria-label={item.label}

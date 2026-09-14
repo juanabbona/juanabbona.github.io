@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { SITE_TITLE } from "../../consts";
-import { STUB_COPY } from "../../os/apps/registry";
 import { homeFs, resolveOpen } from "../../os/fs/home";
+import { LocaleProvider, appTitle, useLocale } from "../../os/i18n";
 import type { MenuActionId } from "../../os/menu/menus";
 import {
   initialWmState,
@@ -29,6 +29,7 @@ import { Dock } from "./Dock";
 import { MenuBar } from "./MenuBar";
 import { OsWindow } from "./OsWindow";
 import { ContextMenuProvider } from "./ContextMenu";
+import { useMenuPresence } from "./useMenuPresence";
 
 function AppBody({
   win,
@@ -36,23 +37,22 @@ function AppBody({
   focusEpoch,
   onOpenFile,
   onLaunch,
-  onTitleChange,
   storeSlug,
 }: {
   win: WindowState;
   focused: boolean;
   focusEpoch: number;
   onOpenFile: (id: string) => void;
-  onLaunch: (appId: AppId, title: string) => void;
-  onTitleChange: (title: string) => void;
+  onLaunch: (appId: AppId, title?: string) => void;
   storeSlug?: string | null;
 }) {
+  const { t } = useLocale();
+
   if (win.appId === "files") {
     return (
       <FilesApp
         focused={focused}
         onOpenFile={onOpenFile}
-        onTitleChange={onTitleChange}
       />
     );
   }
@@ -80,31 +80,37 @@ function AppBody({
   if (win.appId === "about") {
     return (
       <div>
-        <p className="font-semibold">About WanciOS</p>
-        <p className="mt-2">
-          A Platinum Classic–inspired personal desktop for Juan Abbona.
-        </p>
+        <p className="font-semibold">{t("about.title")}</p>
+        <p className="mt-2">{t("about.body")}</p>
       </div>
     );
   }
-  const stub = STUB_COPY[win.appId];
-  if (stub) {
+  if (win.appId === "photos") {
     return (
       <div>
         <p className="font-semibold">{win.title}</p>
-        <p className="mt-2">{stub}</p>
+        <p className="mt-2">{t("stub.photos")}</p>
+      </div>
+    );
+  }
+  if (win.appId === "documents") {
+    return (
+      <div>
+        <p className="font-semibold">{win.title}</p>
+        <p className="mt-2">{t("stub.documents")}</p>
       </div>
     );
   }
   return (
     <div>
       <p className="font-semibold">{win.title}</p>
-      <p className="mt-2 text-brand-brown/80">Coming soon.</p>
+      <p className="mt-2 text-brand-brown/80">{t("stub.comingSoon")}</p>
     </div>
   );
 }
 
-export default function WanciOS() {
+function WanciOSShell() {
+  const { locale, t } = useLocale();
   const [wm, dispatch] = useReducer(wmReducer, initialWmState);
   const [workArea, setWorkArea] = useState<WorkArea>({
     width: 1280,
@@ -112,19 +118,18 @@ export default function WanciOS() {
     dockClearance: DOCK_CLEARANCE,
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchPresence = useMenuPresence(searchOpen, 240);
   const [focusEpoch, setFocusEpoch] = useState(0);
   const [snapHint, setSnapHint] = useState<SnapZone | null>(null);
   const [dockPeek, setDockPeek] = useState(false);
   const [storeSlug, setStoreSlug] = useState<string | null>(null);
   const desktopRef = useRef<HTMLDivElement>(null);
 
-
   useEffect(() => {
     const measure = () => {
       const desktop = desktopRef.current;
       const width = desktop?.clientWidth ?? window.innerWidth;
       const height = desktop?.clientHeight ?? window.innerHeight;
-      // Use a stable clearance so auto-hide transform doesn't skew maximize bounds.
       setWorkArea({ width, height, dockClearance: DOCK_CLEARANCE });
     };
     measure();
@@ -180,21 +185,35 @@ export default function WanciOS() {
     [wm.windows, wm.focusedId],
   );
 
-  const launch = useCallback((appId: AppId, title: string) => {
-    if (appId === "search") {
-      setSearchOpen((open) => !open);
-      return;
-    }
-    if (appId === "store") {
-      setStoreSlug(null);
-    }
-    dispatch({ type: "DOCK_LAUNCH", appId, title });
-  }, []);
+  const launch = useCallback(
+    (appId: AppId, title?: string) => {
+      if (appId === "search") {
+        setSearchOpen((open) => !open);
+        return;
+      }
+      if (appId === "store") {
+        setStoreSlug(null);
+      }
+      dispatch({
+        type: "DOCK_LAUNCH",
+        appId,
+        title: title ?? appTitle(t, appId),
+      });
+    },
+    [t],
+  );
 
-  const openStore = useCallback((slug?: string | null) => {
-    setStoreSlug(slug ?? null);
-    dispatch({ type: "DOCK_LAUNCH", appId: "store", title: "Store" });
-  }, []);
+  const openStore = useCallback(
+    (slug?: string | null) => {
+      setStoreSlug(slug ?? null);
+      dispatch({
+        type: "DOCK_LAUNCH",
+        appId: "store",
+        title: appTitle(t, "store"),
+      });
+    },
+    [t],
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -203,44 +222,97 @@ export default function WanciOS() {
     openStore(slug && slug.length > 0 ? slug : null);
   }, [openStore]);
 
-  const handleOpenFile = useCallback((fileId: string) => {
-    const result = resolveOpen(homeFs, fileId);
-    if (!result.ok) return;
-    const appId = result.openWith === "photos" ? "photos" : "documents";
-    const title = result.openWith === "photos" ? "Photos" : "Documents";
-    dispatch({
-      type: "OPEN",
-      id: `${appId}-${fileId}-${Date.now()}`,
-      payload: {
-        appId,
-        title: `${title} — ${result.name}`,
-        width: 520,
-        height: 400,
-        meta: { src: result.src, name: result.name },
-      },
-    });
-  }, []);
+  // Retitle open windows when language changes.
+  useEffect(() => {
+    for (const win of wm.windows) {
+      if (win.appId === "photos" || win.appId === "documents") {
+        const name = win.meta?.name;
+        if (!name) continue;
+        const next =
+          win.appId === "photos"
+            ? t("viewer.titlePhotos", { name })
+            : t("viewer.titleDocuments", { name });
+        if (next !== win.title) {
+          dispatch({ type: "SET_TITLE", id: win.id, title: next });
+        }
+        continue;
+      }
+      const next = appTitle(t, win.appId);
+      if (next !== win.title) {
+        dispatch({ type: "SET_TITLE", id: win.id, title: next });
+      }
+    }
+    // Only when locale changes — not on every window mutation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional locale-driven retitle
+  }, [locale, t]);
+
+  const handleOpenFile = useCallback(
+    (fileId: string) => {
+      const result = resolveOpen(homeFs, fileId);
+      if (!result.ok) return;
+      const appId = result.openWith === "photos" ? "photos" : "documents";
+      const title =
+        appId === "photos"
+          ? t("viewer.titlePhotos", { name: result.name })
+          : t("viewer.titleDocuments", { name: result.name });
+      dispatch({
+        type: "OPEN",
+        id: `${appId}-${fileId}-${Date.now()}`,
+        payload: {
+          appId,
+          title,
+          width: 520,
+          height: 400,
+          meta: { src: result.src, name: result.name },
+        },
+      });
+    },
+    [t],
+  );
 
   const onMenuAction = useCallback(
     (action: MenuActionId) => {
+      const focusedWin = wm.windows.find((w) => w.id === wm.focusedId);
       switch (action) {
         case "about":
-          launch("about", "About WanciOS");
+          launch("about");
           break;
         case "close-window":
           if (wm.focusedId) dispatch({ type: "CLOSE", id: wm.focusedId });
           break;
         case "minimize-window":
+        case "hide-app":
           if (wm.focusedId) dispatch({ type: "MINIMIZE", id: wm.focusedId });
           break;
+        case "hide-others":
+          for (const win of wm.windows) {
+            if (win.id !== wm.focusedId && !win.minimized) {
+              dispatch({ type: "MINIMIZE", id: win.id });
+            }
+          }
+          break;
+        case "show-all":
+          for (const win of wm.windows) {
+            if (win.minimized) dispatch({ type: "RESTORE", id: win.id });
+          }
+          break;
+        case "quit-app":
+          if (focusedWin) {
+            for (const win of wm.windows) {
+              if (win.appId === focusedWin.appId) {
+                dispatch({ type: "CLOSE", id: win.id });
+              }
+            }
+          }
+          break;
         case "open-files":
-          launch("files", "Files");
+          launch("files");
           break;
         case "open-terminal":
-          launch("terminal", "Terminal");
+          launch("terminal");
           break;
         case "open-browser":
-          launch("browser", "Browser");
+          launch("browser");
           break;
         case "open-store":
           openStore();
@@ -250,19 +322,23 @@ export default function WanciOS() {
           break;
         case "files-view-icons":
           window.dispatchEvent(
-            new CustomEvent("wancios-files-command", { detail: { view: "icons" } }),
+            new CustomEvent("wancios-files-command", {
+              detail: { view: "icons" },
+            }),
           );
           break;
         case "files-view-list":
           window.dispatchEvent(
-            new CustomEvent("wancios-files-command", { detail: { view: "list" } }),
+            new CustomEvent("wancios-files-command", {
+              detail: { view: "list" },
+            }),
           );
           break;
         default:
           break;
       }
     },
-    [launch, openStore, wm.focusedId],
+    [launch, openStore, wm.focusedId, wm.windows],
   );
 
   const snapPreview = snapHint ? snapBounds(snapHint, workArea) : null;
@@ -272,98 +348,108 @@ export default function WanciOS() {
       <div
         className="os-desktop-bg os-animated relative flex h-dvh w-full flex-col overflow-hidden text-brand-brown"
         role="application"
-        aria-label={`${SITE_TITLE} desktop`}
+        aria-label={t("shell.desktopAria", { title: SITE_TITLE })}
         onContextMenu={(e) => {
-          // Suppress native browser menu on shell chrome; surfaces open WanciOS menus.
           if (!(e.target as HTMLElement).closest("input, textarea, a, iframe")) {
             e.preventDefault();
           }
         }}
       >
-      <MenuBar
-        activeAppId={focused?.appId ?? null}
-        fullscreen={wm.windows.some((w) => w.maximized && !w.minimized)}
-        onMenuAction={onMenuAction}
-      />
-      <div ref={desktopRef} className="relative min-h-0 flex-1">
-        <DesktopSurface
-          onDesktopFocus={() => dispatch({ type: "BLUR_DESKTOP" })}
-          onLaunch={launch}
+        <MenuBar
+          activeAppId={focused?.appId ?? null}
+          fullscreen={wm.windows.some((w) => w.maximized && !w.minimized)}
+          onMenuAction={onMenuAction}
         />
-        {wm.windows.map((win) =>
-          win.appId === "search" ? null : (
-            <OsWindow
-              key={win.id}
-              win={win}
-              focused={win.id === wm.focusedId}
-              flush={
-                win.appId === "files" ||
-                win.appId === "terminal" ||
-                win.appId === "store"
-              }
-              workArea={workArea}
-              onFocus={() => {
-                dispatch({ type: "FOCUS", id: win.id });
-                setFocusEpoch((n) => n + 1);
-              }}
-              onClose={() => dispatch({ type: "CLOSE", id: win.id })}
-              onMinimize={() => dispatch({ type: "MINIMIZE", id: win.id })}
-              onToggleMaximize={() =>
-                dispatch({
-                  type: "TOGGLE_MAXIMIZE",
-                  id: win.id,
-                  desktop: workArea,
-                })
-              }
-              onMove={(x, y) => dispatch({ type: "MOVE", id: win.id, x, y })}
-              onResize={(bounds) =>
-                dispatch({ type: "RESIZE", id: win.id, ...bounds })
-              }
-              onUnmaximizeTo={(bounds) =>
-                dispatch({ type: "UNMAXIMIZE_TO", id: win.id, ...bounds })
-              }
-              onSnapHint={setSnapHint}
-              onSnap={(zone) =>
-                dispatch({ type: "SNAP", id: win.id, zone, desktop: workArea })
-              }
-            >
-              <AppBody
+        <div ref={desktopRef} className="relative min-h-0 flex-1">
+          <DesktopSurface
+            onDesktopFocus={() => dispatch({ type: "BLUR_DESKTOP" })}
+            onLaunch={launch}
+          />
+          {wm.windows.map((win) =>
+            win.appId === "search" ? null : (
+              <OsWindow
+                key={win.id}
                 win={win}
                 focused={win.id === wm.focusedId}
-                focusEpoch={focusEpoch}
-                onOpenFile={handleOpenFile}
-                onLaunch={launch}
-                storeSlug={win.appId === "store" ? storeSlug : null}
-                onTitleChange={(title) =>
-                  dispatch({ type: "SET_TITLE", id: win.id, title })
+                flush={
+                  win.appId === "files" ||
+                  win.appId === "terminal" ||
+                  win.appId === "store"
                 }
-              />
-            </OsWindow>
-          ),
-        )}
-        {snapPreview ? (
-          <div
-            className="os-snap-preview pointer-events-none absolute z-[50]"
-            aria-hidden
-            style={{
-              left: snapPreview.x,
-              top: snapPreview.y,
-              width: snapPreview.width,
-              height: snapPreview.height,
-            }}
-          />
-        ) : null}
-        {searchOpen && (
+                workArea={workArea}
+                onFocus={() => {
+                  dispatch({ type: "FOCUS", id: win.id });
+                  setFocusEpoch((n) => n + 1);
+                }}
+                onClose={() => dispatch({ type: "CLOSE", id: win.id })}
+                onMinimize={() => dispatch({ type: "MINIMIZE", id: win.id })}
+                onToggleMaximize={() =>
+                  dispatch({
+                    type: "TOGGLE_MAXIMIZE",
+                    id: win.id,
+                    desktop: workArea,
+                  })
+                }
+                onMove={(x, y) => dispatch({ type: "MOVE", id: win.id, x, y })}
+                onResize={(bounds) =>
+                  dispatch({ type: "RESIZE", id: win.id, ...bounds })
+                }
+                onUnmaximizeTo={(bounds) =>
+                  dispatch({ type: "UNMAXIMIZE_TO", id: win.id, ...bounds })
+                }
+                onSnapHint={setSnapHint}
+                onSnap={(zone) =>
+                  dispatch({
+                    type: "SNAP",
+                    id: win.id,
+                    zone,
+                    desktop: workArea,
+                  })
+                }
+              >
+                <AppBody
+                  win={win}
+                  focused={win.id === wm.focusedId}
+                  focusEpoch={focusEpoch}
+                  onOpenFile={handleOpenFile}
+                  onLaunch={launch}
+                  storeSlug={win.appId === "store" ? storeSlug : null}
+                />
+              </OsWindow>
+            ),
+          )}
+          {snapPreview ? (
+            <div
+              className="os-snap-preview pointer-events-none absolute z-[50]"
+              aria-hidden
+              style={{
+                left: snapPreview.x,
+                top: snapPreview.y,
+                width: snapPreview.width,
+                height: snapPreview.height,
+              }}
+            />
+          ) : null}
+          <Dock onLaunch={launch} autoHidden={dockObstructed && !dockPeek} />
+        </div>
+        {searchPresence.mounted && (
           <SearchOverlay
+            open={searchPresence.shown}
             onLaunchApp={launch}
             onOpenFile={handleOpenFile}
             onOpenStore={(slug) => openStore(slug)}
             onClose={() => setSearchOpen(false)}
           />
         )}
-        <Dock onLaunch={launch} autoHidden={dockObstructed && !dockPeek} />
-      </div>
       </div>
     </ContextMenuProvider>
+  );
+}
+
+export default function WanciOS() {
+  return (
+    <LocaleProvider>
+      <WanciOSShell />
+    </LocaleProvider>
   );
 }

@@ -1,13 +1,8 @@
 ---
 import BaseHead from "../../components/BaseHead.astro";
+import { StoreWebItem } from "../../components/os/StoreWebPages";
 import { SITE_TITLE } from "../../consts";
-import { buildInquireLinks } from "../../os/store/inquire";
-import {
-  getStoreItem,
-  listStoreSlugs,
-  statusLabel,
-  STORE_CATALOG_IS_DEMO,
-} from "../../os/store/items";
+import { getStoreItem, listStoreSlugs } from "../../os/store/items";
 
 export function getStaticPaths() {
   return listStoreSlugs().map((slug) => ({ params: { slug } }));
@@ -19,12 +14,9 @@ if (!item) {
   throw new Error(`Unknown store slug: ${slug}`);
 }
 
-const links = buildInquireLinks(item);
-const sold = item.status === "sold";
 const title = `${item.title} · Store · ${SITE_TITLE}`;
 const description = item.description;
 const image = item.images[0];
-const gallery = item.images;
 ---
 
 <!doctype html>
@@ -33,136 +25,6 @@ const gallery = item.images;
     <BaseHead title={title} description={description} image={image} />
   </head>
   <body class="store-page m-0 min-h-dvh bg-brand-sand-light text-brand-brown">
-    <main class="mx-auto max-w-xl px-4 py-8 sm:px-6">
-      <p class="text-base">
-        <a
-          class="font-medium underline decoration-brand-orange underline-offset-2 hover:text-os-title-blue"
-          href="/store"
-        >
-          ← Store
-        </a>
-      </p>
-
-      <article class="os-bevel mt-4 overflow-hidden bg-os-window">
-        <div class="relative">
-          <img
-            src={item.images[0]}
-            alt={item.title}
-            class="aspect-[4/3] w-full bg-os-platinum object-cover"
-          />
-          {
-            STORE_CATALOG_IS_DEMO && (
-              <span class="absolute right-3 top-3 rounded-full bg-brand-brown/75 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white">
-                Demo photo
-              </span>
-            )
-          }
-        </div>
-        {
-          gallery.length > 1 && (
-            <div class="flex gap-2 overflow-x-auto border-b border-os-bevel-dark/30 bg-os-platinum-light px-3 py-2">
-              {gallery.map((src, i) => (
-                <img
-                  src={src}
-                  alt={`${item.title} — photo ${i + 1}`}
-                  class="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-brand-brown/10"
-                />
-              ))}
-            </div>
-          )
-        }
-        <div class="space-y-4 p-4 sm:p-5">
-          {
-            STORE_CATALOG_IS_DEMO && (
-              <p class="rounded-xl bg-brand-orange/20 px-3 py-2 text-base text-brand-brown">
-                <span class="font-semibold">Demo catalog.</span> This photo is a
-                placeholder, not a product shot.
-              </p>
-            )
-          }
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-3xl font-semibold tracking-tight">{item.title}</h1>
-            <span
-              class:list={[
-                "rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand-brown",
-                sold ? "bg-brand-brown/15" : "bg-brand-orange/35",
-              ]}
-            >
-              {statusLabel(item.status)}
-            </span>
-          </div>
-          <p
-            class:list={[
-              "text-2xl font-semibold tabular-nums",
-              sold && "text-brand-brown/55 line-through",
-            ]}
-          >
-            {item.price}
-          </p>
-          <p class="text-base leading-relaxed text-brand-brown/90">
-            {item.description}
-          </p>
-
-          {
-            sold && (
-              <p class="text-base text-brand-brown/75">
-                This one is sold. Still curious about similar gear? Ask anyway.
-              </p>
-            )
-          }
-
-          <div class="flex flex-wrap gap-2 pt-1">
-            {
-              links.telegram && (
-                <a
-                  class:list={[
-                    "os-bevel inline-flex px-3 py-2 text-base font-semibold",
-                    sold
-                      ? "bg-os-platinum hover:bg-os-platinum-dark/40"
-                      : "bg-brand-orange-light hover:bg-brand-orange",
-                  ]}
-                  href={links.telegram}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {sold ? "Ask about similar" : "Inquire on Telegram"}
-                </a>
-              )
-            }
-            <a
-              class:list={[
-                "os-bevel inline-flex px-3 py-2 text-base font-semibold",
-                sold || links.telegram
-                  ? "bg-os-platinum hover:bg-os-platinum-dark/40"
-                  : "bg-brand-orange-light hover:bg-brand-orange",
-              ]}
-              href={links.mailto}
-            >
-              {
-                sold
-                  ? links.telegram
-                    ? "Email"
-                    : "Ask about similar"
-                  : "Email inquire"
-              }
-            </a>
-          </div>
-
-          <p class="text-base text-brand-brown/70">
-            Pickup in Montevideo · cash or transfer · no online checkout
-          </p>
-
-          <p class="text-base text-brand-brown/70">
-            <a
-              class="font-medium underline decoration-brand-orange underline-offset-2 hover:text-os-title-blue"
-              href={`/?store=${item.slug}`}
-            >
-              Open in WanciOS
-            </a>
-            <span> · desktop recommended</span>
-          </p>
-        </div>
-      </article>
-    </main>
+    <StoreWebItem client:only="react" item={item} />
   </body>
 </html>

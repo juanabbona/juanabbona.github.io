@@ -3,24 +3,24 @@
 @import "./os.css";
 
 @theme {
-	--color-brand-sand-light: #fff6f0;
-	--color-brand-sand: #ffe8dc;
-	--color-brand-sand-dark: #ffd4c2;
-	--color-brand-brown: #6b5558;
-	--color-brand-orange-light: #ffd4c2;
-	--color-brand-orange: #f5a07a;
+	--color-brand-sand-light: #fff9f4;
+	--color-brand-sand: #ffe0cc;
+	--color-brand-sand-dark: #ffb891;
+	--color-brand-brown: #3f2a2d;
+	--color-brand-orange-light: #ffb891;
+	--color-brand-orange: #ff7a3d;
 
-	/* Flat pastel WanciOS */
-	--color-os-platinum: #e8e4f0;
-	--color-os-platinum-light: #f4f1f8;
-	--color-os-platinum-dark: #b8b0c4;
-	--color-os-title-blue: #8aa8d8;
-	--color-os-title-blue-light: #b4c8e8;
-	--color-os-desktop: #f5a07a;
-	--color-os-window: #fff8f3;
+	/* Bright WanciOS chrome */
+	--color-os-platinum: #f2eef8;
+	--color-os-platinum-light: #faf8fc;
+	--color-os-platinum-dark: #a89eb8;
+	--color-os-title-blue: #6f9ae8;
+	--color-os-title-blue-light: #9cbcf5;
+	--color-os-desktop: #ffb891;
+	--color-os-window: #fffaf6;
 	--color-os-bevel-light: #ffffff;
-	--color-os-bevel-dark: #c4b8c0;
-	--color-os-black: #5a4a4e;
+	--color-os-bevel-dark: #b8a8b0;
+	--color-os-black: #3f2a2d;
 	--radius-os: 16px;
 
 	--font-sans:

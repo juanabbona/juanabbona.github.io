@@ -11,10 +11,10 @@ export type GlassInk = {
 
 /** Dock / menu glass fill (matches `.os-dock` / `.os-glass-menu`). */
 export const GLASS_FILL_RGB: RGB = { r: 255, g: 255, b: 255 };
-export const GLASS_FILL_ALPHA = 0.42;
+export const GLASS_FILL_ALPHA = 0.72;
 
 /** Mid peach wallpaper tone used under the desktop glass. */
-export const DESKTOP_MID_RGB: RGB = { r: 0xf5, g: 0xa0, b: 0x7a };
+export const DESKTOP_MID_RGB: RGB = { r: 0xff, g: 0xb8, b: 0x91 };
 
 export function compositeOver(fg: RGB, fgAlpha: number, bg: RGB): RGB {
   const a = Math.min(1, Math.max(0, fgAlpha));
@@ -64,4 +64,24 @@ export function glassMenuInk(backdrop: RGB = DESKTOP_MID_RGB): GlassInk {
   return contrastingInk(
     compositeOver(GLASS_FILL_RGB, GLASS_FILL_ALPHA, backdrop),
   );
+}
+
+/** WCAG contrast ratio between two opaque colors (≥1). */
+export function contrastRatio(a: RGB, b: RGB): number {
+  const L1 = relativeLuminance(a);
+  const L2 = relativeLuminance(b);
+  const lighter = Math.max(L1, L2);
+  const darker = Math.min(L1, L2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Black/white fill for a knockout chip over a colored backdrop. */
+export function knockoutChipFill(
+  bg: RGB = DESKTOP_MID_RGB,
+): "#000000" | "#ffffff" {
+  const black: RGB = { r: 0, g: 0, b: 0 };
+  const white: RGB = { r: 255, g: 255, b: 255 };
+  return contrastRatio(black, bg) >= contrastRatio(white, bg)
+    ? "#000000"
+    : "#ffffff";
 }

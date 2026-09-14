@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { Search } from "lucide-react";
+import { appTitle, useLocale } from "../../../os/i18n";
 import { runTerminalCommand } from "../../../os/terminal/commands";
 import { bookmarks } from "../../../os/browser/bookmarks";
 import { runSearch, type SearchHit } from "../../../os/search/search";
@@ -9,7 +11,7 @@ import { handleContextMenu, useContextMenu } from "../ContextMenu";
 type TerminalProps = {
   focused?: boolean;
   focusEpoch?: number;
-  onOpenApp: (appId: AppId, title: string) => void;
+  onOpenApp: (appId: AppId, title?: string) => void;
 };
 
 const PROMPT = "juan@WanciOS ~ %";
@@ -19,6 +21,7 @@ export function TerminalApp({
   focusEpoch = 0,
   onOpenApp,
 }: TerminalProps) {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   const [lines, setLines] = useState<string[]>([
     "Last login: Sat Sep 12 23:20:00 on ttys000",
@@ -50,17 +53,18 @@ export function TerminalApp({
     const next = [...lines, `${PROMPT} ${input}`];
     for (const line of result.lines) {
       if (line.startsWith("__OPEN__:")) {
-        const target = line.slice("__OPEN__:".length);
-        const map: Record<string, { appId: AppId; title: string }> = {
-          files: { appId: "files", title: "Files" },
-          terminal: { appId: "terminal", title: "Terminal" },
-          browser: { appId: "browser", title: "Browser" },
-          store: { appId: "store", title: "Store" },
-          search: { appId: "search", title: "Search" },
-          photos: { appId: "photos", title: "Photos" },
-        };
-        const hit = map[target];
-        if (hit) onOpenApp(hit.appId, hit.title);
+        const target = line.slice("__OPEN__:".length) as AppId;
+        const allowed: AppId[] = [
+          "files",
+          "terminal",
+          "browser",
+          "store",
+          "search",
+          "photos",
+        ];
+        if (allowed.includes(target)) {
+          onOpenApp(target, appTitle(t, target));
+        }
         next.push(`opened ${target}`);
       } else {
         next.push(line);
@@ -83,7 +87,6 @@ export function TerminalApp({
       ref={scrollRef}
       className="h-full cursor-text overflow-auto bg-black/75 px-2 py-1.5 font-mono text-[13px] leading-snug text-[#d8f5e4]"
       onMouseDown={(e) => {
-        // Keep selection working if user is selecting text; otherwise focus prompt
         if ((e.target as HTMLElement).closest("input")) return;
         e.preventDefault();
         focusInput();
@@ -94,13 +97,13 @@ export function TerminalApp({
           {
             kind: "item",
             id: "clear",
-            label: "Clear Scrollback",
+            label: t("terminal.clearScrollback"),
             onSelect: () => setLines([]),
           },
           {
             kind: "item",
             id: "help",
-            label: "Show Help",
+            label: t("terminal.showHelp"),
             onSelect: () => {
               setLines((prev) => [
                 ...prev,
@@ -119,29 +122,42 @@ export function TerminalApp({
       ))}
       <div className="flex min-w-0 items-baseline">
         <span className="shrink-0 select-none">{PROMPT}&nbsp;</span>
-        <input
-          ref={inputRef}
-          className="min-w-0 flex-1 bg-transparent caret-[#d8f5e4] text-[#d8f5e4] outline-none"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={onKeyDown}
-          aria-label="Terminal input"
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          autoComplete="off"
-        />
+        <label className="relative min-w-0 flex-1">
+          <span className="pointer-events-none invisible whitespace-pre font-mono text-[13px] leading-snug" aria-hidden>
+            {value || " "}
+          </span>
+          <input
+            ref={inputRef}
+            className="os-terminal-input absolute inset-0 w-full bg-transparent font-mono text-[13px] leading-snug text-[#d8f5e4] outline-none"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onKeyDown}
+            aria-label={t("terminal.inputAria")}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+          />
+          {focused && (
+            <span
+              className="os-terminal-caret pointer-events-none absolute top-0 font-mono text-[13px] leading-snug"
+              style={{ left: `calc(${value.length}ch)` }}
+              aria-hidden
+            />
+          )}
+        </label>
       </div>
     </div>
   );
 }
 
 export function BrowserApp() {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="os-bevel bg-os-platinum px-2 py-1.5 text-sm font-medium text-brand-brown">
-        Bookmarks
+        {t("browser.bookmarks")}
       </div>
       <ul className="space-y-1">
         {bookmarks.map((b) => (
@@ -156,7 +172,7 @@ export function BrowserApp() {
                   {
                     kind: "item",
                     id: "open",
-                    label: "Open",
+                    label: t("browser.open"),
                     onSelect: () =>
                       window.open(
                         b.url,
@@ -167,7 +183,7 @@ export function BrowserApp() {
                   {
                     kind: "item",
                     id: "copy",
-                    label: "Copy URL",
+                    label: t("browser.copyUrl"),
                     onSelect: () => {
                       void navigator.clipboard?.writeText(b.url);
                     },
@@ -185,26 +201,38 @@ export function BrowserApp() {
 }
 
 type SearchProps = {
-  onLaunchApp: (appId: AppId, title: string) => void;
+  open: boolean;
+  onLaunchApp: (appId: AppId, title?: string) => void;
   onOpenFile: (id: string) => void;
   onOpenStore: (slug: string) => void;
   onClose: () => void;
 };
 
 export function SearchOverlay({
+  open,
   onLaunchApp,
   onOpenFile,
   onOpenStore,
   onClose,
 }: SearchProps) {
+  const { t } = useLocale();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [index, setIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setHits(runSearch(query));
+    setHits(runSearch(query, t));
     setIndex(0);
-  }, [query]);
+  }, [query, t]);
+
+  useEffect(() => {
+    if (!open) return;
+    const id = window.requestAnimationFrame(() => {
+      inputRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [open]);
 
   const activate = (hit: SearchHit) => {
     if (hit.kind === "app") {
@@ -243,40 +271,49 @@ export function SearchOverlay({
   };
 
   const hitLabel = (hit: SearchHit) => {
-    if (hit.kind === "app") return `App · ${hit.title}`;
-    if (hit.kind === "store") return `Store · ${hit.title}`;
-    return `File · ${hit.name}`;
+    if (hit.kind === "app") return t("search.kind.app", { title: hit.title });
+    if (hit.kind === "store") return t("search.kind.store", { title: hit.title });
+    return t("search.kind.file", { name: hit.name });
   };
 
   return (
     <div
-      className="absolute inset-0 z-[10040] flex items-start justify-center bg-black/25 pt-[18vh]"
+      className={`os-search-backdrop absolute inset-0 z-[10040] flex items-start justify-center pt-[16vh] ${open ? "is-open" : "is-closed"}`}
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="os-bevel w-[min(32rem,90vw)] bg-os-platinum-light p-2 shadow-xl"
+        className={`os-search-panel w-[min(34rem,92vw)] px-1 py-1 ${open ? "is-open" : "is-closed"}`}
         role="search"
-        aria-label="Search"
+        aria-label={t("search.aria")}
       >
-        <input
-          className="os-bevel-inset w-full bg-os-platinum-light px-3 py-2.5 text-base text-brand-brown outline-none focus:ring-2 focus:ring-brand-orange"
-          placeholder="Search apps, files, and store…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={onKeyDown}
-          aria-label="Search"
-          autoFocus
-        />
+        <label className="relative block">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-brown/70"
+            strokeWidth={2.25}
+            aria-hidden
+          />
+          <input
+            ref={inputRef}
+            className="os-search-input w-full py-[0.65625rem] pl-10 pr-4 text-base outline-none"
+            placeholder={t("search.placeholder")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onKeyDown}
+            aria-label={t("search.aria")}
+          />
+        </label>
         {(query || hits.length > 0) && (
           <ul
-            className="os-bevel-inset mt-2 max-h-64 overflow-auto bg-os-platinum-light"
+            className="os-search-results mx-1 mb-1 max-h-64 overflow-auto"
             role="listbox"
           >
             {hits.length === 0 && query && (
-              <li className="px-3 py-2 text-sm text-brand-brown/80">No results</li>
+              <li className="px-3 py-2.5 text-sm text-brand-brown/75">
+                {t("search.noResults")}
+              </li>
             )}
             {hits.map((hit, i) => (
               <li key={hitKey(hit)}>
@@ -284,7 +321,7 @@ export function SearchOverlay({
                   type="button"
                   role="option"
                   aria-selected={i === index}
-                  className={`flex w-full px-3 py-2 text-left text-sm ${i === index ? "bg-brand-orange-light" : "hover:bg-os-platinum"}`}
+                  className={`os-search-hit flex w-full px-3 py-2.5 text-left text-sm ${i === index ? "is-active" : ""}`}
                   onClick={() => activate(hit)}
                 >
                   {hitLabel(hit)}

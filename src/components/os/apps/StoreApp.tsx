@@ -8,11 +8,13 @@ import {
   Search,
   ShoppingBag,
 } from "lucide-react";
+import { useLocale } from "../../../os/i18n";
 import { buildInquireLinks } from "../../../os/store/inquire";
 import {
   getStoreItem,
   listAvailableItems,
   listSoldItems,
+  localizedItemFields,
   statusLabel,
   STORE_CATALOG_IS_DEMO,
   STORE_ITEMS,
@@ -27,6 +29,7 @@ type Props = {
 type NavTab = "available" | "sold";
 
 function StatusBadge({ status }: { status: StoreItemStatus }) {
+  const { locale } = useLocale();
   const available = status === "available";
   return (
     <span
@@ -36,30 +39,35 @@ function StatusBadge({ status }: { status: StoreItemStatus }) {
           : "bg-brand-brown/15 text-brand-brown"
       }`}
     >
-      {statusLabel(status)}
+      {statusLabel(status, locale)}
     </span>
   );
 }
 
 function DemoBanner() {
+  const { t } = useLocale();
   if (!STORE_CATALOG_IS_DEMO) return null;
+  const lead = t("store.demoBannerLead");
+  const full = t("store.demoBanner");
+  const rest = full.startsWith(lead) ? full.slice(lead.length).trim() : full;
   return (
     <p className="rounded-xl bg-brand-orange/20 px-3 py-2 text-[11px] leading-snug text-brand-brown">
-      <span className="font-semibold">Demo catalog.</span> Photos are placeholders
-      until real item shots land — prices and inquire still work.
+      <span className="font-semibold">{lead}</span>
+      {rest ? ` ${rest}` : null}
     </p>
   );
 }
 
 function InquireActions({ item }: { item: StoreItem }) {
-  const links = buildInquireLinks(item);
+  const { locale, t } = useLocale();
+  const links = buildInquireLinks(item, locale);
   const sold = item.status === "sold";
 
   return (
     <div className="space-y-2">
       {sold && (
         <p className="text-xs leading-snug text-brand-brown/75">
-          This one is sold. Still curious about similar gear? Ask anyway.
+          {t("store.soldHint")}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -75,7 +83,7 @@ function InquireActions({ item }: { item: StoreItem }) {
             rel="noreferrer"
           >
             <MessageCircle className="h-3.5 w-3.5" strokeWidth={2} />
-            {sold ? "Ask about similar" : "Inquire"}
+            {sold ? t("store.askSimilar") : t("store.inquire")}
           </a>
         )}
         <a
@@ -89,11 +97,11 @@ function InquireActions({ item }: { item: StoreItem }) {
           <Mail className="h-3.5 w-3.5" strokeWidth={2} />
           {sold
             ? links.telegram
-              ? "Email"
-              : "Ask about similar"
+              ? t("store.email")
+              : t("store.askSimilar")
             : links.telegram
-              ? "Email"
-              : "Inquire"}
+              ? t("store.email")
+              : t("store.inquire")}
         </a>
       </div>
     </div>
@@ -107,16 +115,18 @@ function HeroCard({
   item: StoreItem;
   onSelect: (slug: string) => void;
 }) {
+  const { t } = useLocale();
+  const { title, description } = localizedItemFields(item, t);
   return (
     <button
       type="button"
       className="group relative flex min-h-[10.5rem] w-full flex-col justify-end overflow-hidden rounded-2xl text-left shadow-sm ring-1 ring-brand-brown/8 sm:min-h-[12rem]"
       onClick={() => onSelect(item.slug)}
-      aria-label={item.title}
+      aria-label={title}
     >
       <img
         src={item.images[0]}
-        alt={item.title}
+        alt={title}
         className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-brand-brown/80 via-brand-brown/30 to-transparent" />
@@ -128,10 +138,10 @@ function HeroCard({
           </span>
         </div>
         <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-          {item.title}
+          {title}
         </h2>
         <p className="max-w-md text-sm text-white/85 line-clamp-2">
-          {item.description}
+          {description}
         </p>
         <p className="pt-0.5 text-sm font-semibold tabular-nums text-white">
           {item.price}
@@ -150,6 +160,8 @@ function ItemCard({
   onSelect: (slug: string) => void;
   compact?: boolean;
 }) {
+  const { t } = useLocale();
+  const { title } = localizedItemFields(item, t);
   return (
     <button
       type="button"
@@ -167,7 +179,7 @@ function ItemCard({
       >
         <img
           src={item.images[0]}
-          alt={item.title}
+          alt={title}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
         />
         <span className="absolute left-2 top-2">
@@ -176,7 +188,7 @@ function ItemCard({
       </span>
       <span className={`min-w-0 ${compact ? "mt-2" : "mt-2 sm:mt-0"}`}>
         <span className="block truncate text-[13px] font-semibold leading-tight">
-          {item.title}
+          {title}
         </span>
         <span className="mt-0.5 block text-xs tabular-nums text-brand-brown/70">
           {item.price}
@@ -205,9 +217,10 @@ function StoreChrome({
   title?: string;
   showSearch?: boolean;
 }) {
+  const { t } = useLocale();
   const tabs: { id: NavTab; label: string }[] = [
-    { id: "available", label: "For sale" },
-    { id: "sold", label: "Sold" },
+    { id: "available", label: t("store.forSale") },
+    { id: "sold", label: t("store.sold") },
   ];
 
   return (
@@ -217,7 +230,7 @@ function StoreChrome({
           <button
             type="button"
             className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-os-platinum text-brand-brown hover:bg-os-platinum-dark/40"
-            aria-label="Back to Store"
+            aria-label={t("store.back")}
             onClick={onBack}
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.25} />
@@ -229,7 +242,7 @@ function StoreChrome({
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold leading-tight">
-            {title ?? "Store"}
+            {title ?? t("app.store")}
           </p>
           {!showBack && (
             <p className="truncate text-[11px] text-brand-brown/60">
@@ -243,22 +256,22 @@ function StoreChrome({
         <div
           className="mb-2 flex rounded-full bg-os-platinum/80 p-0.5"
           role="tablist"
-          aria-label="Store sections"
+          aria-label={t("store.sections")}
         >
-          {tabs.map((t) => (
+          {tabs.map((tabItem) => (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
               role="tab"
-              aria-selected={tab === t.id}
+              aria-selected={tab === tabItem.id}
               className={`flex-1 rounded-full px-2 py-1 text-[11px] font-semibold transition ${
-                tab === t.id
+                tab === tabItem.id
                   ? "bg-os-window text-brand-brown shadow-sm"
                   : "text-brand-brown/65 hover:text-brand-brown"
               }`}
-              onClick={() => onTab(t.id)}
+              onClick={() => onTab(tabItem.id)}
             >
-              {t.label}
+              {tabItem.label}
             </button>
           ))}
         </div>
@@ -273,10 +286,10 @@ function StoreChrome({
           />
           <input
             className="os-bevel-inset w-full rounded-full bg-os-platinum-light py-1.5 pl-8 pr-3 text-sm text-brand-brown outline-none placeholder:text-brand-brown/45 focus:ring-2 focus:ring-brand-orange/50"
-            placeholder="Search items"
+            placeholder={t("store.searchItems")}
             value={query}
             onChange={(e) => onQuery(e.target.value)}
-            aria-label="Search items"
+            aria-label={t("store.searchItems")}
           />
         </label>
       )}
@@ -398,6 +411,8 @@ function CatalogHome({
 }
 
 function PhotoGallery({ item }: { item: StoreItem }) {
+  const { t } = useLocale();
+  const { title } = localizedItemFields(item, t);
   const gallery = item.images.filter(Boolean);
   const [index, setIndex] = useState(0);
   const multi = gallery.length > 1;
@@ -415,7 +430,7 @@ function PhotoGallery({ item }: { item: StoreItem }) {
         <img
           key={current}
           src={current}
-          alt={`${item.title}${multi ? ` — photo ${index + 1}` : ""}`}
+          alt={`${title}${multi ? ` — photo ${index + 1}` : ""}`}
           className="aspect-[16/10] w-full object-cover"
         />
         {STORE_CATALOG_IS_DEMO && (
@@ -428,7 +443,7 @@ function PhotoGallery({ item }: { item: StoreItem }) {
             <button
               type="button"
               className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-brown shadow"
-              aria-label="Previous photo"
+              aria-label={t("store.prevPhoto")}
               onClick={() =>
                 setIndex((i) => (i - 1 + gallery.length) % gallery.length)
               }
@@ -438,7 +453,7 @@ function PhotoGallery({ item }: { item: StoreItem }) {
             <button
               type="button"
               className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-brown shadow"
-              aria-label="Next photo"
+              aria-label={t("store.nextPhoto")}
               onClick={() => setIndex((i) => (i + 1) % gallery.length)}
             >
               <ChevronRight className="h-4 w-4" strokeWidth={2} />
@@ -458,7 +473,7 @@ function PhotoGallery({ item }: { item: StoreItem }) {
                   : "ring-transparent opacity-80 hover:opacity-100"
               }`}
               onClick={() => setIndex(i)}
-              aria-label={`${item.title} photo ${i + 1}`}
+              aria-label={`${title} photo ${i + 1}`}
             >
               <img
                 src={src}
@@ -480,6 +495,8 @@ function ItemDetail({
   item: StoreItem;
   onBack: () => void;
 }) {
+  const { t } = useLocale();
+  const { title, description } = localizedItemFields(item, t);
   return (
     <div className="flex h-full flex-col bg-os-window">
       <StoreChrome
@@ -489,7 +506,7 @@ function ItemDetail({
         onQuery={() => {}}
         showBack
         onBack={onBack}
-        title={item.title}
+        title={title}
         showSearch={false}
       />
       <div className="min-h-0 flex-1 space-y-4 overflow-auto p-3 sm:p-4">
@@ -498,7 +515,7 @@ function ItemDetail({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold tracking-tight">
-                {item.title}
+                {title}
               </h2>
               <StatusBadge status={item.status} />
             </div>
@@ -515,7 +532,7 @@ function ItemDetail({
           <InquireActions item={item} />
         </div>
         <p className="text-sm leading-relaxed text-brand-brown/90">
-          {item.description}
+          {description}
         </p>
         <p className="text-xs text-brand-brown/55">
           Pickup in Montevideo · cash or transfer · no online checkout

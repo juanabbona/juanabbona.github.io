@@ -1,6 +1,6 @@
 ---
 import BaseHead from "../components/BaseHead.astro";
-import MobileInterstitial from "../components/os/MobileInterstitial.astro";
+import MobileInterstitial from "../components/os/MobileInterstitial";
 import WanciOS from "../components/os/WanciOS";
 import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
 ---
@@ -29,7 +29,7 @@ import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
   </head>
   <body class="m-0 min-h-dvh overflow-hidden bg-os-desktop">
     <div class="wancios-mobile-mount">
-      <MobileInterstitial />
+      <MobileInterstitial client:only="react" />
     </div>
     <div class="wancios-desktop-mount h-dvh">
       {/* client:only avoids SSR/hydration mismatches that leave the dock dead */}

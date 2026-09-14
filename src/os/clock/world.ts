@@ -4,17 +4,18 @@ export const URUGUAY_TZ = "America/Montevideo";
 
 export type WorldClockCity = {
   id: string;
-  label: string;
+  /** Message key under clock.city.* */
+  labelKey: string;
   timeZone: string;
 };
 
 export const WORLD_CLOCKS: WorldClockCity[] = [
-  { id: "mvd", label: "Montevideo", timeZone: URUGUAY_TZ },
-  { id: "nyc", label: "New York", timeZone: "America/New_York" },
-  { id: "lon", label: "London", timeZone: "Europe/London" },
-  { id: "ber", label: "Berlin", timeZone: "Europe/Berlin" },
-  { id: "tok", label: "Tokyo", timeZone: "Asia/Tokyo" },
-  { id: "syd", label: "Sydney", timeZone: "Australia/Sydney" },
+  { id: "mvd", labelKey: "clock.city.mvd", timeZone: URUGUAY_TZ },
+  { id: "nyc", labelKey: "clock.city.nyc", timeZone: "America/New_York" },
+  { id: "lon", labelKey: "clock.city.lon", timeZone: "Europe/London" },
+  { id: "ber", labelKey: "clock.city.ber", timeZone: "Europe/Berlin" },
+  { id: "tok", labelKey: "clock.city.tok", timeZone: "Asia/Tokyo" },
+  { id: "syd", labelKey: "clock.city.syd", timeZone: "Australia/Sydney" },
 ];
 
 export function formatInTimeZone(
@@ -24,36 +25,78 @@ export function formatInTimeZone(
     hour: "2-digit",
     minute: "2-digit",
   },
+  locale = "en-GB",
 ): string {
-  return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(date);
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(date);
 }
 
-export function formatUruguayClock(date: Date): string {
-  const stamp = formatInTimeZone(date, URUGUAY_TZ, {
+export function formatUruguayClock(date: Date, locale = "en-GB"): string {
+  const parts = new Intl.DateTimeFormat(locale, {
+    timeZone: URUGUAY_TZ,
     weekday: "short",
     day: "numeric",
     month: "short",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-  });
-  return `${stamp} UY`;
+    hour12: true,
+  }).formatToParts(date);
+
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+
+  let weekday = get("weekday").replace(/[.,]/g, "");
+  weekday =
+    weekday.charAt(0).toUpperCase() + weekday.slice(1).toLocaleLowerCase(locale);
+
+  const day = get("day");
+  let month = get("month").replace(/[.,]/g, "");
+  const isEs = locale.toLowerCase().startsWith("es");
+  if (isEs) {
+    month = `${month.toLocaleLowerCase(locale)}.`;
+  } else {
+    month =
+      month.charAt(0).toUpperCase() + month.slice(1).toLocaleLowerCase(locale);
+  }
+
+  const hour = get("hour");
+  const minute = get("minute").padStart(2, "0");
+  let dayPeriod = get("dayPeriod").replace(/\s+/g, "").toLowerCase();
+  dayPeriod = dayPeriod
+    .replace(/a\.?m\.?/i, "a.m.")
+    .replace(/p\.?m\.?/i, "p.m.");
+
+  return `${weekday} ${day} ${month} ${hour}:${minute} ${dayPeriod} UY`;
 }
 
-export function formatWorldClockRow(date: Date, timeZone: string): {
+export function formatWorldClockRow(
+  date: Date,
+  timeZone: string,
+  locale = "en-GB",
+): {
   time: string;
   date: string;
 } {
   return {
-    time: formatInTimeZone(date, timeZone, {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-    date: formatInTimeZone(date, timeZone, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    }),
+    time: formatInTimeZone(
+      date,
+      timeZone,
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      },
+      locale,
+    ),
+    date: formatInTimeZone(
+      date,
+      timeZone,
+      {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      },
+      locale,
+    ),
   };
 }
 

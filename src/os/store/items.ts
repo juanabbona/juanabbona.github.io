@@ -64,8 +64,24 @@ export function getStoreItem(slug: string): StoreItem | undefined {
   return STORE_ITEMS.find((item) => item.slug === slug);
 }
 
-export function statusLabel(status: StoreItemStatus): string {
+export function statusLabel(
+  status: StoreItemStatus,
+  locale: "en" | "es" = "en",
+): string {
+  if (locale === "es") {
+    return status === "available" ? "Disponible" : "Vendido";
+  }
   return status === "available" ? "Available" : "Sold";
+}
+
+export function localizedItemFields(
+  item: StoreItem,
+  t: (key: string) => string,
+): Pick<StoreItem, "title" | "description"> {
+  return {
+    title: t(`store.item.${item.slug}.title`),
+    description: t(`store.item.${item.slug}.description`),
+  };
 }
 
 export function listStoreSlugs(): string[] {

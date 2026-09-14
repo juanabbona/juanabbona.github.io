@@ -10,6 +10,8 @@ import { DockAppIcon } from "../../os/apps/icons";
 import { Copy, Minus, Square, X } from "lucide-react";
 import type { ContextMenuEntry } from "../../os/context/types";
 import { animateMinimize, animateRestore, prefersReducedMotion } from "../../os/wm/animate";
+import { useLocale } from "../../os/i18n";
+import { usesDarkTitleBar } from "../../os/wm/chrome";
 import { detectSnapZone } from "../../os/wm/snap";
 import {
   MIN_WINDOW_HEIGHT,
@@ -62,6 +64,7 @@ export function OsWindow({
   onSnap,
   children,
 }: Props) {
+  const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
   const frameRef = useRef<HTMLElement>(null);
   const drag = useRef<{
@@ -362,26 +365,27 @@ export function OsWindow({
     {
       kind: "item",
       id: "minimize",
-      label: "Minimize",
+      label: t("chrome.minimize"),
       onSelect: () => void handleMinimize(),
     },
     {
       kind: "item",
       id: "zoom",
-      label: win.maximized ? "Restore" : "Maximize",
+      label: win.maximized ? t("chrome.restore") : t("chrome.maximize"),
       onSelect: () => onToggleMaximize(),
     },
     { kind: "separator", id: "sep-win" },
     {
       kind: "item",
       id: "close",
-      label: "Close",
+      label: t("chrome.close"),
       onSelect: () => onClose(),
     },
   ];
 
   const animateBounds = !interacting && !parked && !prefersReducedMotion();
   const animateUnsnap = unsnapAnimating && !parked && !prefersReducedMotion();
+  const darkTitle = usesDarkTitleBar(win.appId);
 
   return (
     <section
@@ -390,7 +394,7 @@ export function OsWindow({
       aria-label={win.title}
       aria-modal={false}
       aria-hidden={parked || undefined}
-      className={`os-window-frame os-bevel absolute flex flex-col bg-os-window ${focused && !parked ? "is-focused" : ""} ${animateBounds ? "os-window-animate-bounds" : ""} ${animateUnsnap ? "os-window-unsnap-size" : ""} ${flush && win.appId === "terminal" ? "is-transparent" : ""}`}
+      className={`os-window-frame os-bevel absolute flex flex-col bg-os-window ${focused && !parked ? "is-focused" : ""} ${animateBounds ? "os-window-animate-bounds" : ""} ${animateUnsnap ? "os-window-unsnap-size" : ""} ${darkTitle ? "is-dark-chrome" : ""} ${flush && win.appId === "terminal" ? "is-transparent" : ""}`}
       style={{
         left: win.x,
         top: win.y,
@@ -403,7 +407,7 @@ export function OsWindow({
       onMouseDown={parked ? undefined : onFocus}
     >
       <div
-        className={`os-title-bar-glass flex h-9 shrink-0 cursor-default items-center gap-2 pl-2.5 pr-1.5 text-xs select-none ${win.maximized ? "is-fullscreen" : ""} ${!focused && !win.maximized ? "is-inactive" : ""}`}
+        className={`os-title-bar-glass flex h-9 shrink-0 cursor-default items-center gap-2 pl-2.5 pr-1.5 text-xs select-none ${darkTitle ? "is-dark" : ""} ${win.maximized ? "is-fullscreen" : ""} ${!focused && !win.maximized ? "is-inactive" : ""}`}
         onPointerDown={onPointerDownTitle}
         onPointerMove={onPointerMoveTitle}
         onPointerUp={onPointerUpTitle}
@@ -425,7 +429,7 @@ export function OsWindow({
           <button
             type="button"
             className="os-win-btn focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
-            aria-label={`Minimize ${win.title}`}
+            aria-label={t("chrome.minimizeAria", { title: win.title })}
             onClick={(e) => {
               e.stopPropagation();
               void handleMinimize();
@@ -437,7 +441,11 @@ export function OsWindow({
           <button
             type="button"
             className="os-win-btn focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
-            aria-label={`${win.maximized ? "Restore" : "Maximize"} ${win.title}`}
+            aria-label={
+              win.maximized
+                ? t("chrome.restoreAria", { title: win.title })
+                : t("chrome.maximizeAria", { title: win.title })
+            }
             onClick={(e) => {
               e.stopPropagation();
               onToggleMaximize();
@@ -453,7 +461,7 @@ export function OsWindow({
           <button
             type="button"
             className="os-win-btn os-win-btn-close focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
-            aria-label={`Close ${win.title}`}
+            aria-label={t("chrome.closeAria", { title: win.title })}
             onClick={(e) => {
               e.stopPropagation();
               onClose();
@@ -518,6 +526,7 @@ function ResizeHandle({
   onPointerMove: (e: ReactPointerEvent) => void;
   onPointerUp: (e: ReactPointerEvent) => void;
 }) {
+  const { t } = useLocale();
   const cursor =
     edge === "n" || edge === "s"
       ? "ns-resize"
@@ -556,7 +565,10 @@ function ResizeHandle({
             ? "vertical"
             : undefined
       }
-      aria-label={`Resize window from ${edge} ${corner ? "corner" : "edge"}`}
+      aria-label={t("chrome.resizeAria", {
+        edge,
+        kind: corner ? t("chrome.corner") : t("chrome.edge"),
+      })}
       className={`absolute touch-none ${corner ? "z-20" : "z-10"}`}
       style={{ ...pos, cursor }}
       onPointerDown={(e) => onPointerDown(edge, e)}
