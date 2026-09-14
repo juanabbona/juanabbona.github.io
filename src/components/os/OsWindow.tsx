@@ -7,11 +7,15 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { DockAppIcon } from "../../os/apps/icons";
+import {
+  aboutSubjectIconId,
+  isAboutSubjectId,
+} from "../../os/apps/about";
 import { Copy, Minus, Square, X } from "lucide-react";
 import type { ContextMenuEntry } from "../../os/context/types";
 import { animateMinimize, animateRestore, prefersReducedMotion } from "../../os/wm/animate";
 import { useLocale } from "../../os/i18n";
-import { usesDarkTitleBar } from "../../os/wm/chrome";
+import { usesDarkTitleBar, isFixedSizeWindow } from "../../os/wm/chrome";
 import { detectSnapZone } from "../../os/wm/snap";
 import {
   MIN_WINDOW_HEIGHT,
@@ -229,6 +233,8 @@ export function OsWindow({
 
       onMove(d.sx + dx, Math.max(0, d.sy + dy));
 
+      if (isFixedSizeWindow(win.appId)) return;
+
       const desktop = frameRef.current?.offsetParent as HTMLElement | null;
       if (!desktop) return;
       const rect = desktop.getBoundingClientRect();
@@ -246,6 +252,7 @@ export function OsWindow({
       onMove,
       onSnapHint,
       onUnmaximizeTo,
+      win.appId,
       win.restore,
       win.width,
       win.x,
@@ -256,7 +263,7 @@ export function OsWindow({
 
   const onPointerUpTitle = useCallback(
     (e: ReactPointerEvent) => {
-      const zone = snapZoneRef.current;
+      const zone = isFixedSizeWindow(win.appId) ? null : snapZoneRef.current;
       drag.current = null;
       snapZoneRef.current = null;
       onSnapHint(null);
@@ -268,12 +275,12 @@ export function OsWindow({
         /* ignore */
       }
     },
-    [onSnap, onSnapHint],
+    [onSnap, onSnapHint, win.appId],
   );
 
   const onResizePointerDown = useCallback(
     (edge: ResizeEdge, e: ReactPointerEvent) => {
-      if (win.maximized || parked) return;
+      if (win.maximized || parked || isFixedSizeWindow(win.appId)) return;
       e.stopPropagation();
       e.preventDefault();
       onFocus();
@@ -286,7 +293,7 @@ export function OsWindow({
         start: { x: win.x, y: win.y, width: win.width, height: win.height },
       };
     },
-    [onFocus, parked, win.maximized, win.x, win.y, win.width, win.height],
+    [onFocus, parked, win.appId, win.maximized, win.x, win.y, win.width, win.height],
   );
 
   const onResizePointerMove = useCallback(
@@ -361,31 +368,44 @@ export function OsWindow({
     }
   }, [onMinimize, parked, win.x, win.y, win.width, win.height]);
 
-  const windowChromeMenu = (): ContextMenuEntry[] => [
-    {
-      kind: "item",
-      id: "minimize",
-      label: t("chrome.minimize"),
-      onSelect: () => void handleMinimize(),
-    },
-    {
-      kind: "item",
-      id: "zoom",
-      label: win.maximized ? t("chrome.restore") : t("chrome.maximize"),
-      onSelect: () => onToggleMaximize(),
-    },
-    { kind: "separator", id: "sep-win" },
-    {
-      kind: "item",
-      id: "close",
-      label: t("chrome.close"),
-      onSelect: () => onClose(),
-    },
-  ];
-
   const animateBounds = !interacting && !parked && !prefersReducedMotion();
   const animateUnsnap = unsnapAnimating && !parked && !prefersReducedMotion();
   const darkTitle = usesDarkTitleBar(win.appId);
+  const fixedSize = isFixedSizeWindow(win.appId);
+
+  const windowChromeMenu = (): ContextMenuEntry[] => {
+    if (fixedSize) {
+      return [
+        {
+          kind: "item",
+          id: "close",
+          label: t("chrome.close"),
+          onSelect: () => onClose(),
+        },
+      ];
+    }
+    return [
+      {
+        kind: "item",
+        id: "minimize",
+        label: t("chrome.minimize"),
+        onSelect: () => void handleMinimize(),
+      },
+      {
+        kind: "item",
+        id: "zoom",
+        label: win.maximized ? t("chrome.restore") : t("chrome.maximize"),
+        onSelect: () => onToggleMaximize(),
+      },
+      { kind: "separator", id: "sep-win" },
+      {
+        kind: "item",
+        id: "close",
+        label: t("chrome.close"),
+        onSelect: () => onClose(),
+      },
+    ];
+  };
 
   return (
     <section
@@ -413,7 +433,7 @@ export function OsWindow({
         onPointerUp={onPointerUpTitle}
         onPointerCancel={onPointerUpTitle}
         onDoubleClick={() => {
-          if (!parked) onToggleMaximize();
+          if (!parked && !fixedSize) onToggleMaximize();
         }}
         onContextMenu={(e) => {
           if (parked) return;
@@ -421,43 +441,54 @@ export function OsWindow({
           handleContextMenu(e, openContextMenu, windowChromeMenu());
         }}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-3">
-          <DockAppIcon appId={win.appId} className="h-5 w-5 shrink-0" />
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <DockAppIcon
+            appId={
+              win.appId === "about" && isAboutSubjectId(win.meta?.aboutOf)
+                ? aboutSubjectIconId(win.meta.aboutOf)
+                : win.appId
+            }
+            className="h-5 w-5 shrink-0"
+          />
           <span className="truncate font-semibold tracking-wide">{win.title}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 pr-0.5">
-          <button
-            type="button"
-            className="os-win-btn focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
-            aria-label={t("chrome.minimizeAria", { title: win.title })}
-            onClick={(e) => {
-              e.stopPropagation();
-              void handleMinimize();
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <Minus aria-hidden strokeWidth={2.5} />
-          </button>
-          <button
-            type="button"
-            className="os-win-btn focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
-            aria-label={
-              win.maximized
-                ? t("chrome.restoreAria", { title: win.title })
-                : t("chrome.maximizeAria", { title: win.title })
-            }
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleMaximize();
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {win.maximized ? (
-              <Copy aria-hidden strokeWidth={2.25} />
-            ) : (
-              <Square aria-hidden strokeWidth={2.25} />
-            )}
-          </button>
+          {!fixedSize && (
+            <>
+              <button
+                type="button"
+                className="os-win-btn focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
+                aria-label={t("chrome.minimizeAria", { title: win.title })}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleMinimize();
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <Minus aria-hidden strokeWidth={2.5} />
+              </button>
+              <button
+                type="button"
+                className="os-win-btn focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
+                aria-label={
+                  win.maximized
+                    ? t("chrome.restoreAria", { title: win.title })
+                    : t("chrome.maximizeAria", { title: win.title })
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleMaximize();
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {win.maximized ? (
+                  <Copy aria-hidden strokeWidth={2.25} />
+                ) : (
+                  <Square aria-hidden strokeWidth={2.25} />
+                )}
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="os-win-btn os-win-btn-close focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
@@ -482,7 +513,7 @@ export function OsWindow({
         {children}
       </div>
 
-      {!win.maximized && !parked && (
+      {!win.maximized && !parked && !fixedSize && (
         <>
           {(
             ["n", "s", "e", "w"] as ResizeEdge[]

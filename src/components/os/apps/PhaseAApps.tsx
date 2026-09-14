@@ -12,6 +12,8 @@ type TerminalProps = {
   focused?: boolean;
   focusEpoch?: number;
   onOpenApp: (appId: AppId, title?: string) => void;
+  onShutdown?: () => void;
+  onReboot?: () => void;
 };
 
 const PROMPT = "juan@WanciOS ~ %";
@@ -20,6 +22,8 @@ export function TerminalApp({
   focused = true,
   focusEpoch = 0,
   onOpenApp,
+  onShutdown,
+  onReboot,
 }: TerminalProps) {
   const { t } = useLocale();
   const { openContextMenu } = useContextMenu();
@@ -66,6 +70,10 @@ export function TerminalApp({
           onOpenApp(target, appTitle(t, target));
         }
         next.push(`opened ${target}`);
+      } else if (line === "__SHUTDOWN__") {
+        onShutdown?.();
+      } else if (line === "__REBOOT__") {
+        onReboot?.();
       } else {
         next.push(line);
       }

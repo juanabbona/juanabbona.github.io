@@ -10,25 +10,20 @@ import {
   Terminal,
   type LucideIcon,
 } from "lucide-react";
+import { TbLetterW } from "react-icons/tb";
+
+const WANCIOS_TILE =
+  "linear-gradient(145deg, #ffd4c2 0%, #f5a07a 55%, #e8895c 100%)";
 
 export function WanciOSIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 16 16" aria-hidden>
-      <rect
-        x="1.5"
-        y="1.5"
-        width="13"
-        height="13"
-        rx="3.5"
-        fill="#f5a07a"
-        stroke="#6b5558"
-        strokeWidth="0.9"
-      />
-      <path
-        d="M3.6 11.2 5.15 5.2h1.2L8 9.35 9.65 5.2h1.2L12.4 11.2h-1.3l-1.05-4.15L8.7 11.2H7.3L5.95 7.05 4.9 11.2H3.6z"
-        fill="#fff8f3"
-      />
-    </svg>
+    <span
+      className={`inline-flex items-center justify-center rounded-full text-[#fff8f3] shadow-sm ${className}`}
+      style={{ backgroundImage: WANCIOS_TILE }}
+      aria-hidden
+    >
+      <TbLetterW className="h-[62%] w-[62%]" strokeWidth={2.25} />
+    </span>
   );
 }
 

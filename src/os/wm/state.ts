@@ -1,6 +1,7 @@
 import { snapBounds, type SnapZone } from "./snap";
 import type { WorkArea } from "./workArea";
 import { DOCK_CLEARANCE, maximizedBounds } from "./workArea";
+import type { AboutSubjectId } from "../apps/about";
 
 export type { SnapZone };
 
@@ -13,6 +14,12 @@ export type AppId =
   | "photos"
   | "documents"
   | "about";
+
+export type WindowMeta = {
+  src?: string;
+  name?: string;
+  aboutOf?: AboutSubjectId;
+};
 
 export type WindowState = {
   id: string;
@@ -27,8 +34,8 @@ export type WindowState = {
   maximized: boolean;
   /** Bounds before maximize, for restore */
   restore?: { x: number; y: number; width: number; height: number };
-  /** Optional document/image payload */
-  meta?: { src: string; name: string };
+  /** Optional document/image payload, or About subject */
+  meta?: WindowMeta;
 };
 
 export type WmState = {
@@ -44,7 +51,7 @@ export type OpenWindowInput = {
   height?: number;
   x?: number;
   y?: number;
-  meta?: { src: string; name: string };
+  meta?: WindowMeta;
   /** When true, always open a new window even for singleton apps */
   forceNew?: boolean;
 };
@@ -94,6 +101,10 @@ export const initialWmState: WmState = {
   focusedId: null,
 };
 
+function aboutSubjectOf(meta: WindowState["meta"] | OpenWindowInput["meta"]): string {
+  return meta?.aboutOf ?? "wancios";
+}
+
 function raise(windows: WindowState[], id: string, nextZ: number): {
   windows: WindowState[];
   nextZ: number;
@@ -104,23 +115,57 @@ function raise(windows: WindowState[], id: string, nextZ: number): {
   };
 }
 
+function focusExisting(
+  state: WmState,
+  existing: WindowState,
+  payload: OpenWindowInput,
+): WmState {
+  const raised = raise(state.windows, existing.id, state.nextZ);
+  return {
+    ...state,
+    ...raised,
+    focusedId: existing.id,
+    windows: raised.windows.map((w) =>
+      w.id === existing.id
+        ? {
+            ...w,
+            title: payload.title,
+            meta: payload.meta ?? w.meta,
+          }
+        : w,
+    ),
+  };
+}
+
 export function wmReducer(state: WmState, action: WmAction): WmState {
   switch (action.type) {
     case "OPEN": {
-      const multi =
-        action.payload.forceNew || MULTI_INSTANCE_APPS.has(action.payload.appId);
-      if (!multi) {
+      // About is unique per subject app, but multiple About windows may coexist.
+      if (action.payload.appId === "about") {
+        const subject = aboutSubjectOf(action.payload.meta);
         const existing = state.windows.find(
-          (w) => w.appId === action.payload.appId && !w.minimized,
+          (w) =>
+            w.appId === "about" &&
+            aboutSubjectOf(w.meta) === subject &&
+            !w.minimized,
         );
-        if (existing) {
-          const raised = raise(state.windows, existing.id, state.nextZ);
-          return { ...state, ...raised, focusedId: existing.id };
-        }
-        const minimized = state.windows.find((w) => w.appId === action.payload.appId);
-        if (minimized) {
-          const raised = raise(state.windows, minimized.id, state.nextZ);
-          return { ...state, ...raised, focusedId: minimized.id };
+        if (existing) return focusExisting(state, existing, action.payload);
+        const minimized = state.windows.find(
+          (w) => w.appId === "about" && aboutSubjectOf(w.meta) === subject,
+        );
+        if (minimized) return focusExisting(state, minimized, action.payload);
+      } else {
+        const multi =
+          action.payload.forceNew || MULTI_INSTANCE_APPS.has(action.payload.appId);
+        if (!multi) {
+          const existing = state.windows.find(
+            (w) => w.appId === action.payload.appId && !w.minimized,
+          );
+          if (existing) return focusExisting(state, existing, action.payload);
+          const minimized = state.windows.find(
+            (w) => w.appId === action.payload.appId,
+          );
+          if (minimized) return focusExisting(state, minimized, action.payload);
         }
       }
       const defaults =
@@ -128,7 +173,9 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
           ? { width: 640, height: 420 }
           : action.payload.appId === "store"
             ? { width: 620, height: 520 }
-            : { width: 480, height: 320 };
+            : action.payload.appId === "about"
+              ? { width: 320, height: 300 }
+              : { width: 480, height: 320 };
       const win: WindowState = {
         id: action.id,
         appId: action.payload.appId,

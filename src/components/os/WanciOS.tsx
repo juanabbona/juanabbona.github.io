@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { SITE_TITLE } from "../../consts";
+import {
+  aboutSubjectNameKey,
+  isAboutSubjectId,
+  type AboutSubjectId,
+} from "../../os/apps/about";
 import { homeFs, resolveOpen } from "../../os/fs/home";
 import { LocaleProvider, appTitle, useLocale } from "../../os/i18n";
 import type { MenuActionId } from "../../os/menu/menus";
@@ -13,6 +18,7 @@ import {
 import { anyWindowOverlapsDock } from "../../os/wm/dock";
 import { snapBounds } from "../../os/wm/snap";
 import { DOCK_CLEARANCE, type WorkArea } from "../../os/wm/workArea";
+import { AboutApp } from "./apps/AboutApp";
 import {
   DocumentViewerApp,
   FilesApp,
@@ -29,7 +35,26 @@ import { Dock } from "./Dock";
 import { MenuBar } from "./MenuBar";
 import { OsWindow } from "./OsWindow";
 import { ContextMenuProvider } from "./ContextMenu";
+import { ShutdownOverlay } from "./ShutdownOverlay";
 import { useMenuPresence } from "./useMenuPresence";
+
+function aboutSubjectForWindow(win: WindowState | undefined): AboutSubjectId {
+  if (!win) return "wancios";
+  if (win.appId === "about") {
+    return isAboutSubjectId(win.meta?.aboutOf) ? win.meta.aboutOf : "wancios";
+  }
+  return win.appId;
+}
+
+/** Menu bar follows the subject app while an About window is focused. */
+function menuBarAppId(win: WindowState | undefined): AppId | null {
+  if (!win) return null;
+  if (win.appId === "about") {
+    const subject = aboutSubjectForWindow(win);
+    return subject === "wancios" ? null : subject;
+  }
+  return win.appId;
+}
 
 function AppBody({
   win,
@@ -37,6 +62,8 @@ function AppBody({
   focusEpoch,
   onOpenFile,
   onLaunch,
+  onShutdown,
+  onReboot,
   storeSlug,
 }: {
   win: WindowState;
@@ -44,6 +71,8 @@ function AppBody({
   focusEpoch: number;
   onOpenFile: (id: string) => void;
   onLaunch: (appId: AppId, title?: string) => void;
+  onShutdown?: () => void;
+  onReboot?: () => void;
   storeSlug?: string | null;
 }) {
   const { t } = useLocale();
@@ -56,10 +85,10 @@ function AppBody({
       />
     );
   }
-  if (win.appId === "photos" && win.meta) {
+  if (win.appId === "photos" && win.meta?.src && win.meta.name) {
     return <PhotosApp src={win.meta.src} name={win.meta.name} />;
   }
-  if (win.appId === "documents" && win.meta) {
+  if (win.appId === "documents" && win.meta?.src && win.meta.name) {
     return <DocumentViewerApp src={win.meta.src} name={win.meta.name} />;
   }
   if (win.appId === "terminal") {
@@ -68,6 +97,8 @@ function AppBody({
         focused={focused}
         focusEpoch={focusEpoch}
         onOpenApp={onLaunch}
+        onShutdown={onShutdown}
+        onReboot={onReboot}
       />
     );
   }
@@ -78,12 +109,7 @@ function AppBody({
     return <StoreApp initialSlug={storeSlug} />;
   }
   if (win.appId === "about") {
-    return (
-      <div>
-        <p className="font-semibold">{t("about.title")}</p>
-        <p className="mt-2">{t("about.body")}</p>
-      </div>
-    );
+    return <AboutApp subject={aboutSubjectForWindow(win)} />;
   }
   if (win.appId === "photos") {
     return (
@@ -123,6 +149,9 @@ function WanciOSShell() {
   const [snapHint, setSnapHint] = useState<SnapZone | null>(null);
   const [dockPeek, setDockPeek] = useState(false);
   const [storeSlug, setStoreSlug] = useState<string | null>(null);
+  const [powerMode, setPowerMode] = useState<"shutdown" | "reboot" | null>(
+    null,
+  );
   const desktopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -203,6 +232,24 @@ function WanciOSShell() {
     [t],
   );
 
+  const openAbout = useCallback(
+    (subject: AboutSubjectId) => {
+      const name = t(aboutSubjectNameKey(subject));
+      dispatch({
+        type: "OPEN",
+        id: `about-${Date.now()}`,
+        payload: {
+          appId: "about",
+          title: t("menu.aboutApp", { name }),
+          width: 320,
+          height: 300,
+          meta: { aboutOf: subject },
+        },
+      });
+    },
+    [t],
+  );
+
   const openStore = useCallback(
     (slug?: string | null) => {
       setStoreSlug(slug ?? null);
@@ -232,6 +279,16 @@ function WanciOSShell() {
           win.appId === "photos"
             ? t("viewer.titlePhotos", { name })
             : t("viewer.titleDocuments", { name });
+        if (next !== win.title) {
+          dispatch({ type: "SET_TITLE", id: win.id, title: next });
+        }
+        continue;
+      }
+      if (win.appId === "about") {
+        const subject = aboutSubjectForWindow(win);
+        const next = t("menu.aboutApp", {
+          name: t(aboutSubjectNameKey(subject)),
+        });
         if (next !== win.title) {
           dispatch({ type: "SET_TITLE", id: win.id, title: next });
         }
@@ -270,12 +327,38 @@ function WanciOSShell() {
     [t],
   );
 
+  const closeAllWindows = useCallback(() => {
+    for (const win of wm.windows) {
+      dispatch({ type: "CLOSE", id: win.id });
+    }
+    setSearchOpen(false);
+  }, [wm.windows]);
+
+  const beginShutdown = useCallback(() => {
+    closeAllWindows();
+    setPowerMode("shutdown");
+  }, [closeAllWindows]);
+
+  const beginReboot = useCallback(() => {
+    closeAllWindows();
+    setPowerMode("reboot");
+  }, [closeAllWindows]);
+
   const onMenuAction = useCallback(
     (action: MenuActionId) => {
       const focusedWin = wm.windows.find((w) => w.id === wm.focusedId);
       switch (action) {
         case "about":
-          launch("about");
+          openAbout(aboutSubjectForWindow(focusedWin));
+          break;
+        case "about-wancios":
+          openAbout("wancios");
+          break;
+        case "shut-down":
+          beginShutdown();
+          break;
+        case "reboot":
+          beginReboot();
           break;
         case "close-window":
           if (wm.focusedId) dispatch({ type: "CLOSE", id: wm.focusedId });
@@ -338,7 +421,7 @@ function WanciOSShell() {
           break;
       }
     },
-    [launch, openStore, wm.focusedId, wm.windows],
+    [beginReboot, beginShutdown, launch, openAbout, openStore, wm.focusedId, wm.windows],
   );
 
   const snapPreview = snapHint ? snapBounds(snapHint, workArea) : null;
@@ -356,7 +439,7 @@ function WanciOSShell() {
         }}
       >
         <MenuBar
-          activeAppId={focused?.appId ?? null}
+          activeAppId={menuBarAppId(focused)}
           fullscreen={wm.windows.some((w) => w.maximized && !w.minimized)}
           onMenuAction={onMenuAction}
         />
@@ -374,7 +457,8 @@ function WanciOSShell() {
                 flush={
                   win.appId === "files" ||
                   win.appId === "terminal" ||
-                  win.appId === "store"
+                  win.appId === "store" ||
+                  win.appId === "about"
                 }
                 workArea={workArea}
                 onFocus={() => {
@@ -413,6 +497,8 @@ function WanciOSShell() {
                   focusEpoch={focusEpoch}
                   onOpenFile={handleOpenFile}
                   onLaunch={launch}
+                  onShutdown={beginShutdown}
+                  onReboot={beginReboot}
                   storeSlug={win.appId === "store" ? storeSlug : null}
                 />
               </OsWindow>
@@ -439,6 +525,12 @@ function WanciOSShell() {
             onOpenFile={handleOpenFile}
             onOpenStore={(slug) => openStore(slug)}
             onClose={() => setSearchOpen(false)}
+          />
+        )}
+        {powerMode && (
+          <ShutdownOverlay
+            mode={powerMode}
+            onRestart={() => setPowerMode(null)}
           />
         )}
       </div>

@@ -668,7 +668,71 @@
 	border-radius: var(--radius-os, 16px);
 }
 
+.os-desktop-bg .os-shutdown-power {
+	border-radius: 999px !important;
+}
+
+/* Shutdown: Windows-like BSOD + CRT power-off */
+.os-shutdown-root {
+	background: #000;
+}
+
+.os-shutdown-bsod {
+	user-select: none;
+	background: #0078d7;
+}
+
+.os-shutdown-tv-off {
+	animation: os-shutdown-tv-off 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+	transform-origin: center center;
+	will-change: transform, opacity, filter;
+}
+
+@keyframes os-shutdown-tv-off {
+	0% {
+		transform: scale(1, 1);
+		opacity: 1;
+		filter: brightness(1);
+	}
+	45% {
+		transform: scale(1, 0.012);
+		opacity: 1;
+		filter: brightness(1.65);
+	}
+	72% {
+		transform: scale(0.08, 0.012);
+		opacity: 1;
+		filter: brightness(2);
+	}
+	100% {
+		transform: scale(0, 0);
+		opacity: 0;
+		filter: brightness(0);
+	}
+}
+
+.os-shutdown-boot-spinner {
+	animation: os-shutdown-spin 0.85s linear infinite;
+}
+
+@keyframes os-shutdown-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.os-shutdown-tv-off {
+		animation: none;
+		opacity: 0;
+		background: #000;
+	}
+
+	.os-shutdown-boot-spinner {
+		animation: none;
+		border-color: rgba(255, 255, 255, 0.55);
+	}
+
 	.os-animated,
 	.os-animated * {
 		animation: none !important;

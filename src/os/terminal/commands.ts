@@ -17,6 +17,7 @@ export function runTerminalCommand(input: string): TerminalResult {
       return {
         lines: [
           "Commands: whoami, neofetch, fetch, help, clear, open, dogsay, fortune",
+          "Power: shutdown, reboot",
           "Also: sudo rm -rf / (please don't)",
         ],
       };
@@ -65,6 +66,27 @@ export function runTerminalCommand(input: string): TerminalResult {
       if (!target) return { lines: ["usage: open <files|terminal|browser|store|photos>"] };
       return { lines: [`opening ${target}…`, `__OPEN__:${target}`] };
     }
+    case "shutdown": {
+      // `shutdown -r` / `shutdown --reboot` act like reboot.
+      if (args.includes("-r") || args.includes("--reboot") || args[0] === "reboot") {
+        return {
+          lines: ["Rebooting WanciOS…", "__REBOOT__"],
+        };
+      }
+      return {
+        lines: ["Shutting down WanciOS…", "__SHUTDOWN__"],
+      };
+    }
+    case "reboot":
+    case "restart":
+      return {
+        lines: ["Rebooting WanciOS…", "__REBOOT__"],
+      };
+    case "poweroff":
+    case "halt":
+      return {
+        lines: ["Shutting down WanciOS…", "__SHUTDOWN__"],
+      };
     case "clear":
       return { lines: ["__CLEAR__"] };
     default:

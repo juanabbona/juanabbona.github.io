@@ -10,6 +10,7 @@ export const en: MessageCatalog = {
   "lang.aria": "Language {code}",
 
   "app.desktop": "Desktop",
+  "app.wancios": "WanciOS",
   "app.files": "Files",
   "app.filesExplorer": "File explorer",
   "app.store": "Store",
@@ -18,15 +19,27 @@ export const en: MessageCatalog = {
   "app.search": "Search",
   "app.photos": "Photos",
   "app.documents": "Documents",
-  "app.about": "About WanciOS",
+  "app.about": "About",
 
   "stub.photos": "Open an image from Files → Images.",
   "stub.documents": "Open your CV from Files → Documents.",
   "stub.comingSoon": "Coming soon.",
 
-  "about.title": "About WanciOS",
-  "about.body":
+  "about.version": "Version {version}",
+  "about.desc.wancios":
     "A Platinum Classic–inspired personal desktop for Juan Abbona.",
+  "about.desc.files":
+    "Browse folders, open documents, and keep your desktop tidy.",
+  "about.desc.store":
+    "Browse available gear, sold pieces, and inquire about what’s next.",
+  "about.desc.terminal":
+    "A classic command line for poking around this little OS.",
+  "about.desc.browser":
+    "Open bookmarks and wander the web from inside WanciOS.",
+  "about.desc.search":
+    "Find apps, files, and actions across the desktop.",
+  "about.desc.photos": "Preview images opened from Files.",
+  "about.desc.documents": "Read documents opened from Files.",
 
   "menu.file": "File",
   "menu.edit": "Edit",
@@ -37,6 +50,8 @@ export const en: MessageCatalog = {
   "menu.bookmarks": "Bookmarks",
   "menu.store": "Store",
   "menu.aboutApp": "About {name}",
+  "menu.shutDown": "Shut Down",
+  "menu.reboot": "Restart",
   "menu.hideApp": "Hide {name}",
   "menu.hideOthers": "Hide Others",
   "menu.showAll": "Show All",
@@ -189,6 +204,19 @@ export const en: MessageCatalog = {
     "WanciOS is a desktop experience. Open this site on a computer (or a wider window) to explore the OS, apps, and files.",
 
   "shell.desktopAria": "{title} desktop",
+  "shutdown.message": "WanciOS is shut down.",
+  "shutdown.restart": "Restart",
+  "shutdown.bsodTitle": "System error",
+  "shutdown.bsodBody":
+    "Your PC ran into a problem and needs to shut down. We're just collecting some error info, then you can power off.",
+  "shutdown.bsodCode": "If you'd like to know more, you can search online later for this error.",
+  "shutdown.bsodStop": "Stop code: {code}",
+  "shutdown.keepPressing": "Keep pressing to shut down",
+  "shutdown.powerOffAria": "Hold to shut down",
+  "shutdown.powerOnAria": "Power on",
+  "shutdown.booting": "Starting WanciOS",
+  "shutdown.rebooting": "Restarting WanciOS",
+  "shutdown.shuttingDown": "Shutting down",
   "context.menuAria": "Context menu",
 
   "viewer.titlePhotos": "Photos — {name}",
@@ -202,6 +230,7 @@ export const es: MessageCatalog = {
   "lang.aria": "Idioma {code}",
 
   "app.desktop": "Escritorio",
+  "app.wancios": "WanciOS",
   "app.files": "Archivos",
   "app.filesExplorer": "Explorador",
   "app.store": "Tienda",
@@ -210,15 +239,27 @@ export const es: MessageCatalog = {
   "app.search": "Buscar",
   "app.photos": "Fotos",
   "app.documents": "Documentos",
-  "app.about": "Acerca de WanciOS",
+  "app.about": "Acerca de",
 
   "stub.photos": "Abrí una imagen desde Archivos → Imágenes.",
   "stub.documents": "Abrí tu CV desde Archivos → Documentos.",
   "stub.comingSoon": "Próximamente.",
 
-  "about.title": "Acerca de WanciOS",
-  "about.body":
+  "about.version": "Versión {version}",
+  "about.desc.wancios":
     "Un escritorio personal inspirado en Platinum Classic para Juan Abbona.",
+  "about.desc.files":
+    "Recorré carpetas, abrí documentos y mantené el escritorio ordenado.",
+  "about.desc.store":
+    "Explorá equipo disponible, piezas vendidas y consultá por lo que sigue.",
+  "about.desc.terminal":
+    "Una línea de comandos clásica para explorar este pequeño OS.",
+  "about.desc.browser":
+    "Abrí marcadores y navegá la web desde WanciOS.",
+  "about.desc.search":
+    "Encontrá apps, archivos y acciones en todo el escritorio.",
+  "about.desc.photos": "Previsualizá imágenes abiertas desde Archivos.",
+  "about.desc.documents": "Leé documentos abiertos desde Archivos.",
 
   "menu.file": "Archivo",
   "menu.edit": "Edición",
@@ -229,6 +270,8 @@ export const es: MessageCatalog = {
   "menu.bookmarks": "Marcadores",
   "menu.store": "Tienda",
   "menu.aboutApp": "Acerca de {name}",
+  "menu.shutDown": "Apagar",
+  "menu.reboot": "Reiniciar",
   "menu.hideApp": "Ocultar {name}",
   "menu.hideOthers": "Ocultar otros",
   "menu.showAll": "Mostrar todo",
@@ -381,6 +424,19 @@ export const es: MessageCatalog = {
     "WanciOS es una experiencia de escritorio. Abrí este sitio en una computadora (o una ventana más ancha) para explorar el SO, las apps y los archivos.",
 
   "shell.desktopAria": "Escritorio de {title}",
+  "shutdown.message": "WanciOS está apagado.",
+  "shutdown.restart": "Reiniciar",
+  "shutdown.bsodTitle": "Error del sistema",
+  "shutdown.bsodBody":
+    "Tu PC tuvo un problema y necesita apagarse. Estamos reuniendo información del error; después podés apagar.",
+  "shutdown.bsodCode": "Si querés saber más, más adelante podés buscar este error en internet.",
+  "shutdown.bsodStop": "Código de detención: {code}",
+  "shutdown.keepPressing": "Seguí presionando para apagar",
+  "shutdown.powerOffAria": "Mantener para apagar",
+  "shutdown.powerOnAria": "Encender",
+  "shutdown.booting": "Iniciando WanciOS",
+  "shutdown.rebooting": "Reiniciando WanciOS",
+  "shutdown.shuttingDown": "Apagando",
   "context.menuAria": "Menú contextual",
 
   "viewer.titlePhotos": "Fotos — {name}",

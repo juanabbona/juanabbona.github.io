@@ -15,6 +15,8 @@ import {
   List,
   Maximize2,
   Minus,
+  Power,
+  RefreshCw,
   Search,
   ShoppingBag,
   Sparkles,
@@ -27,6 +29,9 @@ import type { MenuActionId } from "./menus";
 
 const BY_ACTION: Partial<Record<MenuActionId, LucideIcon>> = {
   about: Info,
+  "about-wancios": Info,
+  "shut-down": Power,
+  reboot: RefreshCw,
   "close-window": X,
   "minimize-window": Minus,
   "hide-app": Minus,
@@ -45,6 +50,9 @@ const BY_ACTION: Partial<Record<MenuActionId, LucideIcon>> = {
 
 const BY_ID: Record<string, LucideIcon> = {
   about: Info,
+  "about-wancios": Info,
+  "shut-down": Power,
+  reboot: RefreshCw,
   close: X,
   minimize: Minus,
   "hide-app": Minus,

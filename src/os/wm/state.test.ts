@@ -203,4 +203,45 @@ describe("wmReducer", () => {
     expect(s.windows[0].x).toBe(200);
     expect(s.windows[0].restore).toBeUndefined();
   });
+
+  it("allows one About window per subject app", () => {
+    let s = wmReducer(initialWmState, {
+      type: "OPEN",
+      id: "about-1",
+      payload: {
+        appId: "about",
+        title: "About Files",
+        meta: { aboutOf: "files" },
+      },
+    });
+    s = wmReducer(s, {
+      type: "OPEN",
+      id: "about-2",
+      payload: {
+        appId: "about",
+        title: "About Terminal",
+        meta: { aboutOf: "terminal" },
+      },
+    });
+    expect(s.windows).toHaveLength(2);
+    expect(s.windows.map((w) => w.meta?.aboutOf).sort()).toEqual([
+      "files",
+      "terminal",
+    ]);
+
+    s = wmReducer(s, {
+      type: "OPEN",
+      id: "about-3",
+      payload: {
+        appId: "about",
+        title: "About Files again",
+        meta: { aboutOf: "files" },
+      },
+    });
+    expect(s.windows).toHaveLength(2);
+    expect(s.focusedId).toBe("about-1");
+    expect(s.windows.find((w) => w.id === "about-1")?.title).toBe(
+      "About Files again",
+    );
+  });
 });

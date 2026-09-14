@@ -3,6 +3,9 @@ import type { AppId } from "../wm/state";
 
 export type MenuActionId =
   | "about"
+  | "about-wancios"
+  | "shut-down"
+  | "reboot"
   | "close-window"
   | "minimize-window"
   | "hide-app"

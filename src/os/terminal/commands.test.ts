@@ -13,6 +13,22 @@ describe("runTerminalCommand", () => {
     expect(r.lines.join(" ")).toMatch(/nice try/i);
   });
 
+  it("shutdown emits a shutdown signal", () => {
+    const r = runTerminalCommand("shutdown");
+    expect(r.lines).toContain("__SHUTDOWN__");
+  });
+
+  it("reboot emits a reboot signal", () => {
+    const r = runTerminalCommand("reboot");
+    expect(r.lines).toContain("__REBOOT__");
+  });
+
+  it("shutdown -r reboots instead of shutting down", () => {
+    const r = runTerminalCommand("shutdown -r now");
+    expect(r.lines).toContain("__REBOOT__");
+    expect(r.lines).not.toContain("__SHUTDOWN__");
+  });
+
   it("unknown command returns a friendly error", () => {
     const r = runTerminalCommand("xyzzy");
     expect(r.lines[0]).toMatch(/not found/i);

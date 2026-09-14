@@ -86,7 +86,7 @@ function MenuDropdown({
           animated
           open={shown}
           origin="top"
-          className="absolute left-0 top-full z-[10020] mt-0.5 min-w-[12.5rem]"
+          className="absolute left-0 top-full z-[10020] mt-2 min-w-[12.5rem]"
         >
           {menu.items.map((item) =>
             item.kind === "separator" ? (
@@ -120,13 +120,16 @@ export function MenuBar({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [clockOpen, setClockOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [systemOpen, setSystemOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const clockPanelId = useId();
   const langPanelId = useId();
+  const systemPanelId = useId();
   const ink = useGlassMenuInk();
   const clockPresence = useMenuPresence(clockOpen);
   const langPresence = useMenuPresence(langOpen);
-  const browsing = openMenuId != null || clockOpen || langOpen;
+  const systemPresence = useMenuPresence(systemOpen);
+  const browsing = openMenuId != null || clockOpen || langOpen || systemOpen;
   const dateLocale = intlLocale(locale);
   const localeChipFill = knockoutChipFill(DESKTOP_MID_RGB);
 
@@ -141,6 +144,7 @@ export function MenuBar({
         setOpenMenuId(null);
         setClockOpen(false);
         setLangOpen(false);
+        setSystemOpen(false);
       }
     };
     document.addEventListener("mousedown", onDoc);
@@ -151,11 +155,16 @@ export function MenuBar({
   const clockLabel = formatUruguayClock(now, dateLocale);
   const localeCode = LOCALE_LABEL[locale];
 
+  const closeAllMenus = () => {
+    setOpenMenuId(null);
+    setClockOpen(false);
+    setLangOpen(false);
+    setSystemOpen(false);
+  };
+
   const pickLocale = (next: Locale) => {
     setLocale(next);
-    setLangOpen(false);
-    setClockOpen(false);
-    setOpenMenuId(null);
+    closeAllMenus();
   };
 
   return (
@@ -164,15 +173,73 @@ export function MenuBar({
       className={`os-title-bar-glass os-menubar relative z-[10000] flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-semibold select-none ${fullscreen ? "is-fullscreen" : ""}`}
       role="menubar"
     >
-      <button
-        type="button"
-        className="os-menubar-btn mr-0.5 flex items-center px-1 py-0.5 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
-        aria-label="WanciOS"
-        title="WanciOS"
-        onClick={() => onMenuAction("about")}
-      >
-        <WanciOSIcon className="h-4 w-4" />
-      </button>
+      <div className="relative">
+        <button
+          type="button"
+          className="os-menubar-btn mr-0.5 flex h-5 w-5 items-center justify-center rounded-full p-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange"
+          aria-label="WanciOS"
+          title="WanciOS"
+          aria-expanded={systemOpen}
+          aria-controls={systemPanelId}
+          aria-haspopup="menu"
+          onClick={() => {
+            setOpenMenuId(null);
+            setClockOpen(false);
+            setLangOpen(false);
+            setSystemOpen((v) => !v);
+          }}
+          onMouseEnter={() => {
+            if (browsing) {
+              setOpenMenuId(null);
+              setClockOpen(false);
+              setLangOpen(false);
+              setSystemOpen(true);
+            }
+          }}
+        >
+          <WanciOSIcon className="h-4 w-4" />
+        </button>
+        {systemPresence.mounted && (
+          <GlassMenuPanel
+            id={systemPanelId}
+            role="menu"
+            aria-label="WanciOS"
+            animated
+            open={systemPresence.shown}
+            origin="top"
+            className="absolute left-0 top-full z-[10020] mt-2 min-w-[11rem]"
+          >
+            <GlassMenuItem
+              id="about-wancios"
+              action="about-wancios"
+              label={t("menu.aboutApp", { name: t("app.wancios") })}
+              onClick={() => {
+                closeAllMenus();
+                onMenuAction("about-wancios");
+              }}
+            />
+            <GlassMenuSeparator id="sep-system" />
+            <GlassMenuItem
+              id="reboot"
+              action="reboot"
+              label={t("menu.reboot")}
+              onClick={() => {
+                closeAllMenus();
+                onMenuAction("reboot");
+              }}
+            />
+            <GlassMenuItem
+              id="shut-down"
+              action="shut-down"
+              label={t("menu.shutDown")}
+              onClick={() => {
+                closeAllMenus();
+                onMenuAction("shut-down");
+              }}
+            />
+          </GlassMenuPanel>
+        )}
+      </div>
       {activeAppId == null ? (
         <span className="px-1.5 py-0.5 font-bold">{appDisplayName(null, t)}</span>
       ) : (
@@ -186,17 +253,17 @@ export function MenuBar({
             onToggle={() => {
               setClockOpen(false);
               setLangOpen(false);
+              setSystemOpen(false);
               setOpenMenuId((id) => (id === menu.id ? null : menu.id));
             }}
             onHoverOpen={() => {
               setClockOpen(false);
               setLangOpen(false);
+              setSystemOpen(false);
               setOpenMenuId(menu.id);
             }}
             onAction={(action) => {
-              setOpenMenuId(null);
-              setClockOpen(false);
-              setLangOpen(false);
+              closeAllMenus();
               onMenuAction(action);
             }}
           />
@@ -217,12 +284,14 @@ export function MenuBar({
             onClick={() => {
               setOpenMenuId(null);
               setClockOpen(false);
+              setSystemOpen(false);
               setLangOpen((v) => !v);
             }}
             onMouseEnter={() => {
               if (browsing) {
                 setOpenMenuId(null);
                 setClockOpen(false);
+                setSystemOpen(false);
                 setLangOpen(true);
               }
             }}
@@ -237,7 +306,7 @@ export function MenuBar({
               animated
               open={langPresence.shown}
               origin="top"
-              className="absolute right-0 top-full z-[10020] mt-0.5 min-w-[9rem]"
+              className="absolute right-0 top-full z-[10020] mt-2 min-w-[9rem]"
             >
               {LOCALES.map((code) => {
                 const selected = locale === code;
@@ -283,12 +352,14 @@ export function MenuBar({
             onClick={() => {
               setOpenMenuId(null);
               setLangOpen(false);
+              setSystemOpen(false);
               setClockOpen((v) => !v);
             }}
             onMouseEnter={() => {
               if (browsing) {
                 setOpenMenuId(null);
                 setLangOpen(false);
+                setSystemOpen(false);
                 setClockOpen(true);
               }
             }}
@@ -303,7 +374,7 @@ export function MenuBar({
               animated
               open={clockPresence.shown}
               origin="top"
-              className="absolute right-0 top-full z-[10020] mt-1 w-[18.5rem] p-2"
+              className="absolute right-0 top-full z-[10020] mt-2 w-[18.5rem] p-2"
             >
               <div className="mb-1.5 flex items-center gap-2 px-2 py-1">
                 <span
