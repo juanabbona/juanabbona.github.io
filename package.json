@@ -11,19 +11,10 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.8",
-    "@astrojs/mdx": "^5.0.3",
-    "@astrojs/rss": "^4.0.18",
     "@astrojs/sitemap": "^3.7.2",
-    "@fontsource-variable/raleway": "^5.2.8",
-    "@motionone/dom": "^10.18.0",
-    "@tailwindcss/vite": "^4.2.2",
+    "@fontsource-variable/noto-sans": "^5.3.0",
+    "@fontsource-variable/noto-serif": "^5.3.0",
     "astro": "^6.1.5",
-    "dynamic-marquee": "^2.6.5",
-    "lodash": "^4.18.1",
-    "tailwindcss": "^4.2.2",
     "typescript": "^5.5.2"
-  },
-  "devDependencies": {
-    "@types/lodash": "^4.17.24"
   }
 }
