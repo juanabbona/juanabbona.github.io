@@ -1,19 +1,157 @@
-@import "tailwindcss";
-@import "./animations.css";
-
-@theme {
-	--color-brand-sand-light: #fdf8ec;
-	--color-brand-sand: #fbf2de;
-	--color-brand-sand-dark: #f9eac8;
-	--color-brand-brown: #3d2c2e;
-	--color-brand-orange-light: #fcd8c5;
-	--color-brand-orange: #f58549;
-	--font-sans:
-		"Raleway Variable", ui-sans-serif, system-ui, sans-serif,
-		"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-	--shadow-xl: 0 0px 50px -15px rgba(61, 44, 46, 0.15);
+:root {
+  color-scheme: light;
+  --paper: #f6f4eb;
+  --paper-gradient: linear-gradient(145deg, #fffcf5, #eae9df);
+  --ink: #292f35;
+  --accent: #4b5866;
+  --rule: #bdc2c2;
+  --serif: "Noto Serif Variable", Georgia, serif;
+  font-family: "Noto Sans Variable", system-ui, sans-serif;
+  line-height: 1.75;
+  color: var(--ink);
+  background: var(--paper) var(--paper-gradient) fixed;
 }
 
-* {
-	@apply text-brand-brown;
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  color: var(--ink);
+  background-color: #c9d2da;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+}
+
+.document {
+  max-width: 49rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+.page-home {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 100svh;
+  padding-block: 2rem clamp(2rem, 12svh, 7rem);
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1, h2 {
+  font-family: var(--serif);
+  font-weight: 620;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(2.375rem, 8vw, 4rem);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+p + p {
+  margin-block-start: 0.75rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 0.23em;
+  overflow-wrap: anywhere;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+a:hover,
+a:hover > span {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.portrait {
+  display: block;
+  width: clamp(6rem, 18vw, 9.25rem);
+  height: auto;
+  margin-block-end: 1.25rem;
+  border-radius: 50%;
+}
+
+.prose {
+  margin-block-start: 1.5rem;
+}
+
+.links-section {
+  width: 100%;
+  margin-block-start: 1.5rem;
+  border-top: 1px solid var(--rule);
+  padding-block-start: 1.5rem;
+}
+
+.profile-links {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+}
+
+.profile-links svg {
+  flex: none;
+  color: var(--ink);
+}
+
+@media (max-width: 40rem) {
+  .page-home {
+    align-items: center;
+    padding-block: 2rem;
+    text-align: center;
+  }
+
+  .page-home .portrait {
+    width: clamp(7.5rem, 22.5vw, 11.5625rem);
+    margin-inline: auto;
+  }
+
+  .profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.125rem;
+  }
+
+  .profile-links a {
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .profile-link-icon-only > span {
+    display: none;
+  }
 }

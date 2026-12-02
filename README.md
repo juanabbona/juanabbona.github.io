@@ -1,7 +1,13 @@
-# Personal Page
+# Juan Abbona’s personal site
 
-Personal website built using Astro and Tailwind CSS.
+A static Astro homepage at [juanabbona.com](https://juanabbona.com).
 
-You can view this website at [juanabbona.com](juanabbona.com).
+```sh
+npm ci
+npm run dev
+npm run build
+```
 
-- [ ] Finish thing
+Edit `src/pages/index.astro` for the intro and links. The intro is based on Juan’s LinkedIn profile.
+
+The waving hand is a PNG rendering of the 👋 character in Apple Color Emoji.
